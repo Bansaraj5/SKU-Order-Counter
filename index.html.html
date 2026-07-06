@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SKU Dispatch Counter — Multi Account</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --kraft:#d9c7a3;
+    --kraft-dark:#b89b64;
+    --paper:#fbf6ea;
+    --paper-line:#e7dcc2;
+    --ink:#2b2117;
+    --ink-soft:#7a6a52;
+    --thread-red:#a13a46;
+    --thread-red-dark:#7e2c36;
+    --thread-navy:#223b4d;
+    --brass:#b8862e;
+    --brass-light:#e7c983;
+    --green:#3f6b4a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--kraft);
+    background-image:radial-gradient(circle at 1px 1px, rgba(0,0,0,0.045) 1px, transparent 0);
+    background-size:14px 14px;
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    padding:28px 16px 60px;
+  }
+  .wrap{max-width:800px; margin:0 auto;}
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px; letter-spacing:.14em;
+    color:var(--thread-red-dark); font-weight:600;
+    display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow::before{ content:""; display:inline-block; width:20px; height:1px; background:var(--thread-red-dark); }
+  h1{ font-family:'Roboto Slab', serif; font-weight:700; font-size:clamp(26px,5vw,36px); margin:8px 0 2px; }
+  .sub{ color:var(--ink-soft); font-size:14px; margin:0 0 18px; max-width:56ch; }
+  .stitch{ height:0; border-top:2px dashed var(--kraft-dark); margin:24px 0; }
+
+  .account-bar{
+    display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap;
+  }
+  .account-bar label{
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--ink-soft);
+  }
+  .account-bar input[type=text]{
+    flex:1; min-width:180px;
+    font-family:'IBM Plex Mono', monospace; font-size:14px;
+    padding:9px 12px;
+    border:1.5px solid var(--kraft-dark);
+    border-radius:6px;
+    background:var(--paper);
+    color:var(--ink);
+  }
+  .account-bar input[type=text]:focus{ outline:2px solid var(--thread-navy); outline-offset:1px; }
+
+  .drop{
+    background:var(--paper);
+    border:2.5px dashed var(--kraft-dark);
+    border-radius:10px;
+    padding:30px 20px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  .drop.drag{ border-color:var(--thread-red); background:#fff9ee; transform:scale(1.005); }
+  .drop svg{ width:34px; height:34px; margin-bottom:8px; color:var(--thread-red); }
+  .drop-title{ font-weight:600; font-size:15px; margin-bottom:4px;}
+  .drop-sub{ font-size:12.5px; color:var(--ink-soft); }
+  input[type=file]{ display:none; }
+
+  .status{
+    margin-top:14px; font-family:'IBM Plex Mono', monospace; font-size:13px;
+    color:var(--ink-soft); display:none; align-items:center; gap:8px;
+  }
+  .status.show{ display:flex; }
+  .spool{
+    width:14px; height:14px; border-radius:50%;
+    border:2.5px solid var(--kraft-dark); border-top-color:var(--thread-red);
+    animation:spin .7s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .warn{
+    margin-top:10px; background:#fff3e6; border:1px solid #e3b877; color:#7a4a11;
+    font-size:12.5px; padding:8px 12px; border-radius:6px; font-family:'IBM Plex Mono', monospace;
+  }
+  .merge-note{
+    margin-top:10px; background:#eef3ea; border:1px solid #b9cdb0; color:var(--green);
+    font-size:12px; padding:7px 12px; border-radius:6px; font-family:'IBM Plex Mono', monospace;
+  }
+
+  .accounts{ margin-top:24px; }
+  .account-card{
+    background:var(--paper);
+    border:1px solid var(--paper-line);
+    border-left:4px solid var(--brass);
+    border-radius:8px;
+    padding:16px 16px 12px;
+    margin-bottom:16px;
+    position:relative;
+  }
+  .account-card .head{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+    margin-bottom:6px;
+  }
+  .account-card h3{
+    font-family:'Roboto Slab', serif; font-size:16.5px; margin:0;
+    color:var(--ink);
+  }
+  .editable-name{ cursor:pointer; }
+  .editable-name:hover{ color:var(--thread-red-dark); }
+  .edit-hint{ font-size:12px; opacity:.45; }
+  .rename-input{
+    font-family:'Roboto Slab', serif; font-size:16.5px;
+    border:1.5px solid var(--thread-navy); border-radius:5px;
+    padding:2px 6px; background:#fff; color:var(--ink);
+    max-width:260px;
+  }
+  .account-card .meta{
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--ink-soft);
+  }
+  .account-card .subtotal{
+    font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:20px;
+    color:var(--thread-red-dark); white-space:nowrap;
+  }
+  .account-card .files{
+    font-size:11px; color:var(--ink-soft); font-family:'IBM Plex Mono', monospace;
+    margin-bottom:10px; word-break:break-word;
+  }
+  .remove-acc{
+    position:absolute; top:10px; right:10px;
+    background:none; border:none; color:var(--ink-soft);
+    font-size:15px; cursor:pointer; line-height:1;
+  }
+  .remove-acc:hover{ color:var(--thread-red); }
+
+  .row{
+    display:grid; grid-template-columns:1fr 70px;
+    align-items:center; gap:12px;
+    background:#fff; border:1px solid var(--paper-line);
+    border-radius:6px; padding:8px 12px; margin-bottom:5px;
+  }
+  .row .sku{ font-family:'IBM Plex Mono', monospace; font-size:12.5px; font-weight:500; word-break:break-word; }
+  .row .qty{ font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:16px; text-align:right; color:var(--thread-red-dark); }
+  .row .bar-track{ height:5px; background:var(--paper-line); border-radius:3px; overflow:hidden; margin-top:4px; }
+  .row .bar-fill{ height:100%; background:var(--thread-red); border-radius:3px; }
+
+  .mini-download{
+    font-family:'IBM Plex Mono', monospace; font-size:11px;
+    background:none; border:1px solid var(--kraft-dark); color:var(--ink-soft);
+    border-radius:5px; padding:4px 9px; cursor:pointer; margin-top:8px;
+  }
+  .mini-download:hover{ background:#fff; }
+
+  .final-section{
+    margin-top:8px;
+    background:var(--thread-navy);
+    border-radius:10px;
+    padding:20px 18px 16px;
+    color:#f4ecd8;
+  }
+  .final-section .eyebrow2{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:.14em;
+    color:var(--brass-light); font-weight:600; margin-bottom:4px;
+  }
+  .final-section h2{
+    font-family:'Roboto Slab', serif; font-size:19px; margin:0 0 12px; color:#fff;
+  }
+  .final-summary{ display:flex; gap:16px; margin-bottom:14px; flex-wrap:wrap; }
+  .final-summary .fig{ }
+  .final-summary .fig .num{ font-family:'IBM Plex Mono', monospace; font-size:26px; font-weight:600; color:#fff; display:block; }
+  .final-summary .fig .lbl{ font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; color:#c9bfa2; }
+  .final-row{
+    display:grid; grid-template-columns:1fr 70px;
+    align-items:center; gap:12px;
+    background:rgba(255,255,255,0.06);
+    border-radius:6px; padding:8px 12px; margin-bottom:5px;
+  }
+  .final-row .sku{ font-family:'IBM Plex Mono', monospace; font-size:12.5px; font-weight:500; color:#f4ecd8; word-break:break-word;}
+  .final-row .qty{ font-family:'IBM Plex Mono', monospace; font-weight:700; font-size:17px; text-align:right; color:var(--brass-light); }
+  .final-row .bar-track{ height:5px; background:rgba(255,255,255,0.15); border-radius:3px; overflow:hidden; margin-top:4px; }
+  .final-row .bar-fill{ height:100%; background:var(--brass-light); border-radius:3px; }
+
+  .actions{ display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  button.primary{
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px; font-weight:600;
+    background:var(--brass); color:#2b2117; border:none; border-radius:6px;
+    padding:9px 16px; cursor:pointer;
+  }
+  button.primary:hover{ background:#cd9c40; }
+  button.ghost{
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px;
+    background:none; border:1px solid var(--kraft-dark); color:var(--ink-soft);
+    border-radius:6px; padding:9px 14px; cursor:pointer;
+  }
+  button.ghost:hover{ background:var(--paper); }
+  button.ghost-light{
+    font-family:'IBM Plex Mono', monospace; font-size:12px;
+    background:none; border:1px solid rgba(255,255,255,0.35); color:#f4ecd8;
+    border-radius:6px; padding:8px 13px; cursor:pointer;
+  }
+  button.ghost-light:hover{ background:rgba(255,255,255,0.08); }
+
+  .history{ margin-top:26px; }
+  .history-toggle{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-soft);
+    background:none; border:none; text-decoration:underline; cursor:pointer; padding:0;
+  }
+  .history-panel{ display:none; margin-top:12px; }
+  .history-panel.show{ display:block; }
+  .session{
+    background:var(--paper); border:1px solid var(--paper-line); border-radius:6px;
+    padding:8px 12px; font-size:12px; margin-bottom:6px;
+    display:flex; justify-content:space-between; color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .session b{ color:var(--ink); }
+  .empty-note{
+    font-size:12.5px; color:var(--ink-soft); font-family:'IBM Plex Mono', monospace;
+    text-align:center; padding:10px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">DISPATCH MANIFEST READER</div>
+  <h1>SKU Order Counter</h1>
+  <p class="sub">Alag-alag Meesho accounts ke PDF ek saath ya alag-alag daal do — account ka naam PDF se khud pehchana jayega. Pehle har account ka SKU breakdown alag dikhega, sabse last mein sabhi accounts ko milakar final combined total.</p>
+
+  <div class="account-bar">
+    <label for="accName">Naam force karna ho to (optional):</label>
+    <input type="text" id="accName" value="" placeholder="e.g. CartReal, Advance — khali chhodo to auto-detect hoga">
+  </div>
+
+  <div class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+      <path d="M8 3 C 8 3, 4 6, 8 9 C 12 12, 8 15, 12 18"/>
+      <circle cx="17" cy="6" r="2.4"/>
+      <line x1="12" y1="18" x2="12" y2="22"/>
+    </svg>
+    <div class="drop-title">PDF(s) yahan drop karo ya click karke chuno</div>
+    <div class="drop-sub">Har PDF ka seller/account naam khud detect hoga ("return to" wale hisse se) — same naam wale automatically ek account mein combine ho jayenge</div>
+    <input type="file" id="fileInput" accept="application/pdf" multiple>
+  </div>
+
+  <div class="status" id="status"><span class="spool"></span><span id="statusText">Padh raha hoon...</span></div>
+  <div id="warnings"></div>
+  <div id="mergeNotes"></div>
+
+  <div class="accounts" id="accounts"></div>
+
+  <div id="finalWrap"></div>
+
+  <div class="stitch"></div>
+
+  <div class="history">
+    <button class="history-toggle" id="historyToggle">Pichle saved sessions dekhein →</button>
+    <div class="history-panel" id="historyPanel">
+      <div id="historyList"></div>
+      <div class="actions">
+        <button class="ghost" id="clearHistory">History Clear Karo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
+const dropEl = document.getElementById('drop');
+const fileInput = document.getElementById('fileInput');
+const statusEl = document.getElementById('status');
+const statusText = document.getElementById('statusText');
+const warningsEl = document.getElementById('warnings');
+const mergeNotesEl = document.getElementById('mergeNotes');
+const accNameInput = document.getElementById('accName');
+const accountsEl = document.getElementById('accounts');
+const finalWrap = document.getElementById('finalWrap');
+
+let accounts = [];      // [{ id, name, fileNames:[], skuCounts:{key:qty} }]
+let displayNames = {};  // normalizedKey -> canonical display string
+let accCounter = 1;
+
+dropEl.addEventListener('click', () => fileInput.click());
+dropEl.addEventListener('dragover', e => { e.preventDefault(); dropEl.classList.add('drag'); });
+dropEl.addEventListener('dragleave', () => dropEl.classList.remove('drag'));
+dropEl.addEventListener('drop', e => {
+  e.preventDefault();
+  dropEl.classList.remove('drag');
+  if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) handleFiles(e.target.files);
+  fileInput.value = '';
+});
+
+function setStatus(msg){ statusEl.classList.add('show'); statusText.textContent = msg; }
+function clearStatus(){ statusEl.classList.remove('show'); }
+
+function accKeyOf(name){ return (name || '').trim().toUpperCase(); }
+
+function getOrCreateAccount(name){
+  const wantKey = accKeyOf(name);
+  let acc = accounts.find(a => accKeyOf(a.name) === wantKey);
+  if (!acc){
+    acc = { id: 'acc_' + Date.now() + '_' + Math.random().toString(36).slice(2,7), name: name.trim(), fileNames: [], skuCounts: {} };
+    accounts.push(acc);
+  }
+  return acc;
+}
+
+async function handleFiles(fileList){
+  warningsEl.innerHTML = '';
+  mergeNotesEl.innerHTML = '';
+  const forcedName = (accNameInput.value || '').trim();
+  const files = Array.from(fileList).filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+  if (!files.length){
+    warningsEl.innerHTML = '<div class="warn">Koi valid PDF file nahi mili. Sirf .pdf files daalein.</div>';
+    return;
+  }
+  let mergedAny = false;
+  const detectedNamesUsed = new Set();
+
+  for (const file of files){
+    try{
+      setStatus(`Padh raha hoon: ${file.name}`);
+      const buf = await file.arrayBuffer();
+      const { skuRows, rowsFound, detectedName } = await extractFromPdf(buf);
+      if (rowsFound === 0){
+        warningsEl.innerHTML += `<div class="warn">"${file.name}" mein koi SKU row nahi mili — format match nahi hua.</div>`;
+        continue;
+      }
+      const finalName = forcedName || detectedName || 'Unknown Seller';
+      detectedNamesUsed.add(finalName);
+      const acc = getOrCreateAccount(finalName);
+      for (const { rawSku, qty } of skuRows){
+        const { key, display } = normalizeSku(rawSku);
+        if (!displayNames[key]) displayNames[key] = display;
+        if (acc.skuCounts[key] !== undefined) mergedAny = true;
+        acc.skuCounts[key] = (acc.skuCounts[key] || 0) + qty;
+      }
+      acc.fileNames.push(file.name);
+    } catch(err){
+      console.error(err);
+      warningsEl.innerHTML += `<div class="warn">"${file.name}" process nahi ho payi: ${err.message}</div>`;
+    }
+  }
+  clearStatus();
+  if (!forcedName && detectedNamesUsed.size){
+    mergeNotesEl.innerHTML += `<div class="merge-note">Auto-detect kiya gaya naam: ${[...detectedNamesUsed].map(escapeHtml).join(', ')}. Galat lage to account card ke naam par click karke rename kar sakte ho.</div>`;
+  }
+  if (mergedAny){
+    mergeNotesEl.innerHTML += `<div class="merge-note">Same SKU ke alag-alag likhe hue naam (jaise trailing dot) sahi se ek saath jode gaye hain.</div>`;
+  }
+  renderAll();
+  saveSessionToHistory();
+}
+
+async function extractFromPdf(arrayBuffer){
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const skuRows = [];
+  let rowsFound = 0;
+  const nameCandidates = {}; // name -> occurrence count across pages
+
+  for (let p = 1; p <= pdf.numPages; p++){
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const items = content.items.map(it => ({
+      str: it.str, x: it.transform[4], y: it.transform[5]
+    })).filter(it => it.str.trim().length > 0);
+
+    items.sort((a,b) => b.y - a.y || a.x - b.x);
+    const lines = [];
+    let current = null;
+    for (const it of items){
+      if (current && Math.abs(it.y - current.y) < 3){
+        current.items.push(it);
+      } else {
+        current = { y: it.y, items: [it] };
+        lines.push(current);
+      }
+    }
+    lines.forEach(line => line.items.sort((a,b) => a.x - b.x));
+
+    const tokenLines = lines.map(line => {
+      const tokens = [];
+      for (const it of line.items){
+        it.str.split(/\s+/).forEach(t => { if (t) tokens.push(t); });
+      }
+      return tokens;
+    }).filter(t => t.length > 0);
+
+    // seller/account name detection: on the TAX INVOICE block, the line
+    // "Sold by : <proprietor name>" is followed, in the SAME right-hand
+    // column, by "<Business Name>, <address...>". Matching by column
+    // x-position (not just "the next line") avoids picking up unrelated
+    // text from a different column that happens to sit one row off.
+    for (let i = 0; i < lines.length; i++){
+      const soldByItem = lines[i].items.find(it => /sold\s*by/i.test(it.str));
+      if (soldByItem && i + 1 < lines.length){
+        let best = null, bestDist = Infinity;
+        for (const it of lines[i+1].items){
+          const d = Math.abs(it.x - soldByItem.x);
+          if (d < bestDist){ bestDist = d; best = it; }
+        }
+        if (best && bestDist < 40){
+          const candidate = best.str.split(',')[0].trim();
+          if (candidate && candidate.length <= 60){
+            nameCandidates[candidate] = (nameCandidates[candidate] || 0) + 1;
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < tokenLines.length; i++){
+      const t = tokenLines[i];
+      if (t[0] === 'SKU' && t.includes('Order') && t.includes('No.') && i + 1 < tokenLines.length){
+        const dataTokens = tokenLines[i+1];
+        const parsed = parseDataLine(dataTokens);
+        if (parsed){
+          skuRows.push({ rawSku: parsed.sku, qty: parsed.qty });
+          rowsFound++;
+        }
+      }
+    }
+  }
+
+  // pick the most frequently seen candidate as this file's account/seller name
+  let detectedName = null;
+  let bestCount = 0;
+  for (const [name, count] of Object.entries(nameCandidates)){
+    if (count > bestCount){ bestCount = count; detectedName = name; }
+  }
+  return { skuRows, rowsFound, detectedName };
+}
+
+const SIZE_WORDS = ['s','m','l','xl','xxl','xxxl','2xl','3xl','free'];
+
+function parseDataLine(tokensIn){
+  const arr = tokensIn.slice();
+  if (arr.length < 3) return null;
+  arr.pop(); // order no.
+  if (!arr.length) return null;
+  arr.pop(); // color
+  if (!arr.length) return null;
+
+  let qty = 1;
+  if (/^\d{1,3}$/.test(arr[arr.length - 1])){
+    qty = parseInt(arr.pop(), 10);
+  }
+  if (arr.length >= 2 &&
+      arr[arr.length-2].toLowerCase() === 'free' &&
+      arr[arr.length-1].toLowerCase() === 'size'){
+    arr.splice(arr.length-2, 2);
+  } else if (arr.length >= 1 && SIZE_WORDS.includes(arr[arr.length-1].toLowerCase())){
+    arr.pop();
+  }
+  const sku = arr.join(' ').trim();
+  if (!sku) return null;
+  return { sku, qty };
+}
+
+// normalize so trivial punctuation/case/space variants of the same SKU merge correctly
+function normalizeSku(raw){
+  let s = raw.trim();
+  s = s.replace(/\.+$/, '');       // strip trailing dots/ellipsis
+  s = s.replace(/\s+/g, ' ');      // collapse whitespace
+  const key = s.toUpperCase();
+  return { key, display: s };
+}
+
+function escapeHtml(str){
+  return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function removeAccount(id){
+  accounts = accounts.filter(a => a.id !== id);
+  renderAll();
+  saveSessionToHistory();
+}
+
+function startRename(id, el){
+  const acc = accounts.find(a => a.id === id);
+  if (!acc) return;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = acc.name;
+  input.className = 'rename-input';
+  el.replaceWith(input);
+  input.focus();
+  input.select();
+  const commit = () => {
+    const newName = input.value.trim();
+    if (newName && newName !== acc.name) renameAccount(id, newName);
+    else renderAll();
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') input.blur();
+    if (e.key === 'Escape'){ input.value = acc.name; input.blur(); }
+  });
+}
+
+function renameAccount(id, newName){
+  const acc = accounts.find(a => a.id === id);
+  if (!acc) return;
+  const targetKey = accKeyOf(newName);
+  const existing = accounts.find(a => a.id !== id && accKeyOf(a.name) === targetKey);
+  if (existing){
+    // merge this account into the existing same-named one
+    Object.entries(acc.skuCounts).forEach(([key, qty]) => {
+      existing.skuCounts[key] = (existing.skuCounts[key] || 0) + qty;
+    });
+    existing.fileNames.push(...acc.fileNames);
+    accounts = accounts.filter(a => a.id !== id);
+  } else {
+    acc.name = newName;
+  }
+  renderAll();
+  saveSessionToHistory();
+}
+
+function renderAll(){
+  renderAccounts();
+  renderFinal();
+}
+
+function renderAccounts(){
+  if (!accounts.length){ accountsEl.innerHTML = ''; return; }
+  accountsEl.innerHTML = accounts.map(acc => {
+    const entries = Object.entries(acc.skuCounts).sort((a,b) => b[1]-a[1]);
+    const total = entries.reduce((s,[,q]) => s+q, 0);
+    const max = Math.max(1, ...entries.map(([,q]) => q));
+    const rows = entries.map(([key, qty]) => `
+      <div class="row">
+        <div>
+          <div class="sku">${escapeHtml(displayNames[key] || key)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(qty/max*100).toFixed(0)}%"></div></div>
+        </div>
+        <div class="qty">${qty}</div>
+      </div>
+    `).join('');
+    return `
+      <div class="account-card" data-id="${acc.id}">
+        <button class="remove-acc" onclick="removeAccount('${acc.id}')" title="Account hatao">✕</button>
+        <div class="head">
+          <div>
+            <h3 class="editable-name" title="Rename karne ke liye click karo" onclick="startRename('${acc.id}', this)">${escapeHtml(acc.name)} <span class="edit-hint">✎</span></h3>
+            <div class="meta">${acc.fileNames.length} file(s) · ${entries.length} SKU</div>
+          </div>
+          <div class="subtotal">${total}</div>
+        </div>
+        <div class="files">${acc.fileNames.map(escapeHtml).join(' · ')}</div>
+        ${rows}
+        <button class="mini-download" onclick="downloadAccountCsv('${acc.id}')">Is account ka CSV</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function downloadAccountCsv(id){
+  const acc = accounts.find(a => a.id === id);
+  if (!acc) return;
+  const entries = Object.entries(acc.skuCounts).sort((a,b) => b[1]-a[1]);
+  let csv = 'SKU,Qty\n';
+  entries.forEach(([key, qty]) => { csv += `"${(displayNames[key]||key).replace(/"/g,'""')}",${qty}\n`; });
+  csv += `TOTAL,${entries.reduce((s,[,q])=>s+q,0)}\n`;
+  triggerDownload(csv, `${acc.name.replace(/[^a-z0-9]+/gi,'_')}_sku_count.csv`);
+}
+
+function renderFinal(){
+  if (!accounts.length){ finalWrap.innerHTML = ''; return; }
+  const combined = {};
+  accounts.forEach(acc => {
+    Object.entries(acc.skuCounts).forEach(([key, qty]) => {
+      combined[key] = (combined[key] || 0) + qty;
+    });
+  });
+  const entries = Object.entries(combined).sort((a,b) => b[1]-a[1]);
+  const total = entries.reduce((s,[,q]) => s+q, 0);
+  const max = Math.max(1, ...entries.map(([,q]) => q));
+  const rows = entries.map(([key, qty]) => `
+    <div class="final-row">
+      <div>
+        <div class="sku">${escapeHtml(displayNames[key] || key)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(qty/max*100).toFixed(0)}%"></div></div>
+      </div>
+      <div class="qty">${qty}</div>
+    </div>
+  `).join('');
+  finalWrap.innerHTML = `
+    <div class="final-section">
+      <div class="eyebrow2">SABHI ACCOUNTS · FINAL COMBINED</div>
+      <h2>Combined SKU Total</h2>
+      <div class="final-summary">
+        <div class="fig"><span class="num">${total}</span><span class="lbl">Total Orders</span></div>
+        <div class="fig"><span class="num">${entries.length}</span><span class="lbl">Distinct SKU</span></div>
+        <div class="fig"><span class="num">${accounts.length}</span><span class="lbl">Accounts</span></div>
+      </div>
+      ${rows}
+      <div class="actions">
+        <button class="ghost-light" id="downloadFinalCsv">Combined Final CSV</button>
+        <button class="ghost-light" id="downloadFullCsv">Poori Report CSV (account-wise + final)</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('downloadFinalCsv').addEventListener('click', () => {
+    let csv = 'SKU,Qty\n';
+    entries.forEach(([key, qty]) => { csv += `"${(displayNames[key]||key).replace(/"/g,'""')}",${qty}\n`; });
+    csv += `TOTAL,${total}\n`;
+    triggerDownload(csv, `combined_final_sku_count.csv`);
+  });
+  document.getElementById('downloadFullCsv').addEventListener('click', () => {
+    let csv = '';
+    accounts.forEach(acc => {
+      csv += `Account,${acc.name}\nSKU,Qty\n`;
+      const accEntries = Object.entries(acc.skuCounts).sort((a,b) => b[1]-a[1]);
+      accEntries.forEach(([key, qty]) => { csv += `"${(displayNames[key]||key).replace(/"/g,'""')}",${qty}\n`; });
+      csv += `Subtotal,${accEntries.reduce((s,[,q])=>s+q,0)}\n\n`;
+    });
+    csv += `FINAL COMBINED,\nSKU,Qty\n`;
+    entries.forEach(([key, qty]) => { csv += `"${(displayNames[key]||key).replace(/"/g,'""')}",${qty}\n`; });
+    csv += `GRAND TOTAL,${total}\n`;
+    triggerDownload(csv, `full_multi_account_report.csv`);
+  });
+}
+
+function triggerDownload(csvText, filename){
+  const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ---------- history (persistent storage) ---------- */
+
+async function saveSessionToHistory(){
+  if (!window.storage) return;
+  if (!accounts.length) return;
+  try{
+    const listRes = await window.storage.get('sku_history_index', false).catch(() => null);
+    let index = listRes && listRes.value ? JSON.parse(listRes.value) : [];
+    const combined = {};
+    accounts.forEach(acc => Object.entries(acc.skuCounts).forEach(([k,q]) => combined[k] = (combined[k]||0)+q));
+    const total = Object.values(combined).reduce((s,q)=>s+q,0);
+    const id = 'sess_' + Date.now();
+    const entry = {
+      id, timestamp: new Date().toISOString(),
+      accounts: accounts.map(a => ({ name: a.name, fileNames: a.fileNames, skuCounts: a.skuCounts })),
+      displayNames, total
+    };
+    await window.storage.set(`sku_history:${id}`, JSON.stringify(entry), false);
+    index.unshift({ id, timestamp: entry.timestamp, total, accountCount: accounts.length });
+    index = index.slice(0, 30);
+    await window.storage.set('sku_history_index', JSON.stringify(index), false);
+  } catch(err){ console.error('History save failed', err); }
+}
+
+async function renderHistoryList(){
+  const listEl = document.getElementById('historyList');
+  if (!window.storage){ listEl.innerHTML = '<div class="empty-note">History storage is not available.</div>'; return; }
+  try{
+    const res = await window.storage.get('sku_history_index', false).catch(() => null);
+    const index = res && res.value ? JSON.parse(res.value) : [];
+    if (!index.length){ listEl.innerHTML = '<div class="empty-note">Abhi tak koi saved session nahi hai.</div>'; return; }
+    listEl.innerHTML = index.map(s => {
+      const d = new Date(s.timestamp);
+      return `<div class="session"><span>${d.toLocaleDateString()} ${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · ${s.accountCount} account(s)</span><b>${s.total} orders</b></div>`;
+    }).join('');
+  } catch(err){ listEl.innerHTML = '<div class="empty-note">History load nahi ho payi.</div>'; }
+}
+
+document.getElementById('historyToggle').addEventListener('click', () => {
+  const panel = document.getElementById('historyPanel');
+  panel.classList.toggle('show');
+  if (panel.classList.contains('show')) renderHistoryList();
+});
+
+document.getElementById('clearHistory').addEventListener('click', async () => {
+  if (!window.storage) return;
+  try{
+    const res = await window.storage.get('sku_history_index', false).catch(() => null);
+    const index = res && res.value ? JSON.parse(res.value) : [];
+    for (const s of index){ await window.storage.delete(`sku_history:${s.id}`, false).catch(()=>{}); }
+    await window.storage.delete('sku_history_index', false).catch(()=>{});
+    renderHistoryList();
+  } catch(err){ console.error(err); }
+});
+</script>
+</body>
+</html>
