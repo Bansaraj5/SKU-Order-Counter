@@ -3,290 +3,906 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SKU Dispatch Counter — Multi Account</title>
+<title>SKU Dispatch Counter — Advanced UI v5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   :root{
-    --kraft:#d9c7a3;
-    --kraft-dark:#b89b64;
-    --paper:#fbf6ea;
-    --paper-line:#e7dcc2;
-    --ink:#2b2117;
-    --ink-soft:#7a6a52;
-    --thread-red:#a13a46;
-    --thread-red-dark:#7e2c36;
-    --thread-navy:#223b4d;
-    --brass:#b8862e;
-    --brass-light:#e7c983;
-    --green:#3f6b4a;
+    --bg:#f8fafc;
+    --card:#ffffff;
+    --card-soft:#f1f5f9;
+    --text:#0f172a;
+    --muted:#64748b;
+    --muted-2:#94a3b8;
+    --border:#e2e8f0;
+    --border-strong:#cbd5e1;
+    --primary:#6d28d9;
+    --primary-2:#8b5cf6;
+    --primary-dark:#4c1d95;
+    --accent:#ec4899;
+    --success:#10b981;
+    --warning:#f59e0b;
+    --danger:#ef4444;
+    --ink:#0f172a;
+    --ink-soft:#64748b;
+    --kraft-dark:#cbd5e1;
+    --paper:#ffffff;
+    --paper-line:#e2e8f0;
+    --thread-red:#6d28d9;
+    --thread-red-dark:#4c1d95;
+    --thread-navy:#111827;
+    --brass:#8b5cf6;
+    --brass-light:#fde68a;
+    --green:#047857;
+    --shadow:0 24px 60px rgba(15,23,42,.10);
+    --shadow-soft:0 12px 30px rgba(15,23,42,.07);
+    --radius:24px;
   }
   *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
   body{
     margin:0;
-    background:var(--kraft);
-    background-image:radial-gradient(circle at 1px 1px, rgba(0,0,0,0.045) 1px, transparent 0);
-    background-size:14px 14px;
-    color:var(--ink);
-    font-family:'IBM Plex Sans', sans-serif;
-    padding:28px 16px 60px;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at top left, rgba(109,40,217,.18), transparent 34%),
+      radial-gradient(circle at top right, rgba(236,72,153,.14), transparent 30%),
+      linear-gradient(180deg,#ffffff 0%, var(--bg) 42%, #eef2ff 100%);
+    color:var(--text);
+    font-family:'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    padding:26px 16px 64px;
   }
-  .wrap{max-width:800px; margin:0 auto;}
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background-image:linear-gradient(rgba(15,23,42,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,.035) 1px, transparent 1px);
+    background-size:34px 34px;
+    mask-image:linear-gradient(to bottom, rgba(0,0,0,.7), transparent 70%);
+  }
+  .wrap{max-width:1180px; margin:0 auto; position:relative; z-index:1;}
 
-  .eyebrow{
-    font-family:'IBM Plex Mono', monospace;
-    font-size:11.5px; letter-spacing:.14em;
-    color:var(--thread-red-dark); font-weight:600;
-    display:flex; align-items:center; gap:8px;
+  .hero-card{
+    overflow:hidden;
+    position:relative;
+    display:grid;
+    grid-template-columns:1.35fr .65fr;
+    gap:24px;
+    padding:32px;
+    border-radius:32px;
+    background:
+      radial-gradient(circle at 84% 14%, rgba(236,72,153,.38), transparent 24%),
+      linear-gradient(135deg,#111827 0%, #312e81 48%, #6d28d9 100%);
+    color:#fff;
+    box-shadow:var(--shadow);
   }
-  .eyebrow::before{ content:""; display:inline-block; width:20px; height:1px; background:var(--thread-red-dark); }
-  h1{ font-family:'Roboto Slab', serif; font-weight:700; font-size:clamp(26px,5vw,36px); margin:8px 0 2px; }
-  .sub{ color:var(--ink-soft); font-size:14px; margin:0 0 18px; max-width:56ch; }
-  .stitch{ height:0; border-top:2px dashed var(--kraft-dark); margin:24px 0; }
+  .hero-card::after{
+    content:"";
+    position:absolute;
+    width:280px;
+    height:280px;
+    right:-90px;
+    bottom:-120px;
+    background:rgba(255,255,255,.10);
+    border-radius:50%;
+  }
+  .hero-content,.hero-side{position:relative; z-index:1;}
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:7px 12px;
+    border:1px solid rgba(255,255,255,.20);
+    border-radius:999px;
+    background:rgba(255,255,255,.12);
+    color:#fdf4ff;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:.10em;
+    font-weight:700;
+    text-transform:uppercase;
+  }
+  .eyebrow::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--success); box-shadow:0 0 0 4px rgba(16,185,129,.18);}
+  h1{font-size:clamp(32px,5vw,54px); line-height:1.02; margin:18px 0 12px; letter-spacing:-.04em;}
+  .sub{font-size:15px; line-height:1.65; color:#e0e7ff; margin:0; max-width:70ch;}
+  .hero-side{
+    align-self:end;
+    display:grid;
+    gap:12px;
+  }
+  .smart-card{
+    background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:22px;
+    padding:16px;
+    backdrop-filter:blur(14px);
+  }
+  .smart-card b{display:block; font-size:15px; margin-bottom:4px;}
+  .smart-card span{display:block; color:#ddd6fe; font-size:12.5px; line-height:1.45;}
+
+  .dashboard-grid{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:16px;
+    margin:18px 0;
+  }
+  .stat-card{
+    background:rgba(255,255,255,.88);
+    border:1px solid rgba(226,232,240,.95);
+    border-radius:22px;
+    padding:18px;
+    box-shadow:var(--shadow-soft);
+    backdrop-filter:blur(10px);
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .stat-card:hover{transform:translateY(-2px); box-shadow:0 20px 44px rgba(15,23,42,.11);}
+  .stat-icon{
+    width:38px;
+    height:38px;
+    display:grid;
+    place-items:center;
+    border-radius:14px;
+    background:linear-gradient(135deg, rgba(109,40,217,.12), rgba(236,72,153,.10));
+    color:var(--primary);
+    font-size:18px;
+    margin-bottom:12px;
+  }
+  .stat-label{font-size:12px; color:var(--muted); font-weight:800; text-transform:uppercase; letter-spacing:.05em;}
+  .stat-value{font-size:30px; font-weight:900; letter-spacing:-.04em; margin-top:5px; color:var(--text);}
+
+  .panel{
+    background:rgba(255,255,255,.92);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow-soft);
+    padding:22px;
+    backdrop-filter:blur(10px);
+  }
+  .section-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:14px;
+    margin-bottom:16px;
+  }
+  .section-title{font-size:18px; font-weight:900; margin:0; letter-spacing:-.02em;}
+  .section-sub{font-size:13px; color:var(--muted); margin:4px 0 0; line-height:1.5;}
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:7px 11px;
+    border-radius:999px;
+    background:#f5f3ff;
+    color:var(--primary-dark);
+    font-size:12px;
+    font-weight:800;
+    white-space:nowrap;
+  }
 
   .account-bar{
-    display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap;
+    display:grid;
+    grid-template-columns:220px 1fr;
+    gap:12px;
+    align-items:center;
+    margin-bottom:14px;
   }
   .account-bar label{
-    font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--ink-soft);
+    font-size:12px;
+    color:var(--muted);
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.04em;
   }
-  .account-bar input[type=text]{
-    flex:1; min-width:180px;
-    font-family:'IBM Plex Mono', monospace; font-size:14px;
-    padding:9px 12px;
-    border:1.5px solid var(--kraft-dark);
-    border-radius:6px;
-    background:var(--paper);
-    color:var(--ink);
+  .account-bar input[type=text], .low-confidence-actions select{
+    width:100%;
+    font:500 14px 'Inter', sans-serif;
+    padding:13px 14px;
+    border:1px solid var(--border-strong);
+    border-radius:14px;
+    background:#fff;
+    color:var(--text);
+    transition:border-color .15s ease, box-shadow .15s ease;
   }
-  .account-bar input[type=text]:focus{ outline:2px solid var(--thread-navy); outline-offset:1px; }
+  .account-bar input[type=text]:focus, .low-confidence-actions select:focus{
+    outline:none;
+    border-color:var(--primary-2);
+    box-shadow:0 0 0 4px rgba(139,92,246,.14);
+  }
 
   .drop{
-    background:var(--paper);
-    border:2.5px dashed var(--kraft-dark);
-    border-radius:10px;
-    padding:30px 20px;
+    position:relative;
+    overflow:hidden;
+    background:linear-gradient(180deg,#fff,#faf5ff);
+    border:2px dashed #c4b5fd;
+    border-radius:24px;
+    padding:34px 20px;
     text-align:center;
     cursor:pointer;
-    transition:border-color .15s ease, background .15s ease, transform .1s ease;
+    transition:border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease;
   }
-  .drop.drag{ border-color:var(--thread-red); background:#fff9ee; transform:scale(1.005); }
-  .drop svg{ width:34px; height:34px; margin-bottom:8px; color:var(--thread-red); }
-  .drop-title{ font-weight:600; font-size:15px; margin-bottom:4px;}
-  .drop-sub{ font-size:12.5px; color:var(--ink-soft); }
-  input[type=file]{ display:none; }
+  .drop::after{
+    content:"";
+    position:absolute;
+    inset:auto -12% -70% auto;
+    width:280px;
+    height:280px;
+    background:rgba(236,72,153,.08);
+    border-radius:50%;
+  }
+  .drop:hover,.drop.drag{border-color:var(--primary); background:#faf5ff; transform:translateY(-2px); box-shadow:0 18px 40px rgba(109,40,217,.14);}
+  .drop svg{
+    position:relative;
+    z-index:1;
+    width:46px;
+    height:46px;
+    margin-bottom:12px;
+    color:var(--primary);
+    padding:10px;
+    border-radius:18px;
+    background:#ede9fe;
+  }
+  .drop-title{position:relative; z-index:1; font-weight:900; font-size:17px; margin-bottom:6px; color:var(--text);}
+  .drop-sub{position:relative; z-index:1; max-width:720px; margin:0 auto; font-size:13.5px; color:var(--muted); line-height:1.55;}
+  input[type=file]{display:none;}
+
+  .upload-cta{
+    position:relative;
+    z-index:2;
+    margin-top:16px;
+    border:0;
+    border-radius:14px;
+    padding:12px 18px;
+    color:#fff;
+    font-weight:900;
+    cursor:pointer;
+    background:linear-gradient(135deg,var(--primary),var(--accent));
+    box-shadow:0 12px 24px rgba(109,40,217,.22);
+  }
+  .upload-cta:hover{transform:translateY(-1px);}
 
   .status{
-    margin-top:14px; font-family:'IBM Plex Mono', monospace; font-size:13px;
-    color:var(--ink-soft); display:none; align-items:center; gap:8px;
+    margin-top:14px;
+    display:none;
+    align-items:center;
+    gap:10px;
+    padding:12px 14px;
+    border-radius:16px;
+    background:#f8fafc;
+    border:1px solid var(--border);
+    color:var(--muted);
+    font:700 13px 'IBM Plex Mono', monospace;
   }
-  .status.show{ display:flex; }
+  .status.show{display:flex;}
   .spool{
-    width:14px; height:14px; border-radius:50%;
-    border:2.5px solid var(--kraft-dark); border-top-color:var(--thread-red);
-    animation:spin .7s linear infinite;
+    width:18px;
+    height:18px;
+    border-radius:50%;
+    border:3px solid #ddd6fe;
+    border-top-color:var(--primary);
+    animation:spin .72s linear infinite;
   }
-  @keyframes spin{ to{ transform:rotate(360deg); } }
+  @keyframes spin{to{transform:rotate(360deg);}}
 
-  .warn{
-    margin-top:10px; background:#fff3e6; border:1px solid #e3b877; color:#7a4a11;
-    font-size:12.5px; padding:8px 12px; border-radius:6px; font-family:'IBM Plex Mono', monospace;
+  .warn,.merge-note{
+    margin-top:12px;
+    padding:12px 14px;
+    border-radius:16px;
+    font-size:13px;
+    line-height:1.45;
+    font-family:'Inter', sans-serif;
+    border:1px solid;
   }
-  .merge-note{
-    margin-top:10px; background:#eef3ea; border:1px solid #b9cdb0; color:var(--green);
-    font-size:12px; padding:7px 12px; border-radius:6px; font-family:'IBM Plex Mono', monospace;
-  }
-  .warn.low-confidence, .merge-note.merge-suggest{
-    display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between;
-  }
-  .low-confidence-actions, .merge-suggest-actions{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
-  .low-confidence-actions select{
-    font-family:'IBM Plex Mono', monospace; font-size:12px; padding:5px 7px;
-    border:1px solid var(--kraft-dark); border-radius:5px; background:#fff; color:var(--ink);
-  }
-  .toast-container{ position:fixed; bottom:18px; right:18px; z-index:999; display:flex; flex-direction:column; gap:8px; max-width:320px; }
-  .toast{
-    background:var(--ink); color:var(--paper); font-family:'IBM Plex Sans', sans-serif; font-size:13px;
-    padding:11px 15px; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.25);
-    opacity:0; transform:translateY(8px); transition:opacity .25s ease, transform .25s ease;
-  }
-  .toast.show{ opacity:1; transform:none; }
-  .toast.toast-error{ background:var(--thread-red-dark); }
+  .warn{background:#fffbeb; border-color:#fde68a; color:#92400e;}
+  .merge-note{background:#ecfdf5; border-color:#a7f3d0; color:#065f46;}
+  .warn.low-confidence,.merge-note.merge-suggest{display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:space-between;}
+  .low-confidence-actions,.merge-suggest-actions{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
 
-  .accounts{ margin-top:24px; }
+  .tabs{
+    display:flex;
+    gap:8px;
+    margin:18px 0;
+    padding:7px;
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:18px;
+    box-shadow:var(--shadow-soft);
+    overflow:auto;
+  }
+  .tab-btn{
+    border:0;
+    background:transparent;
+    color:var(--muted);
+    border-radius:13px;
+    padding:11px 16px;
+    font-weight:900;
+    cursor:pointer;
+    white-space:nowrap;
+    transition:background .15s ease, color .15s ease;
+  }
+  .tab-btn.active{background:linear-gradient(135deg,var(--primary),var(--accent)); color:#fff; box-shadow:0 10px 20px rgba(109,40,217,.20);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  .accounts{margin-top:0;}
   .account-card{
-    background:var(--paper);
-    border:1px solid var(--paper-line);
-    border-left:4px solid var(--brass);
-    border-radius:8px;
-    padding:16px 16px 12px;
-    margin-bottom:16px;
     position:relative;
+    background:#fff;
+    border:1px solid var(--border);
+    border-left:6px solid var(--primary);
+    border-radius:22px;
+    padding:18px;
+    margin-bottom:16px;
+    box-shadow:var(--shadow-soft);
+    transition:transform .18s ease, box-shadow .18s ease;
   }
-  .account-card .head{
-    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
-    margin-bottom:6px;
-  }
-  .account-card h3{
-    font-family:'Roboto Slab', serif; font-size:16.5px; margin:0;
-    color:var(--ink);
-  }
-  .editable-name{ cursor:pointer; }
-  .editable-name:hover{ color:var(--thread-red-dark); }
-  .edit-hint{ font-size:12px; opacity:.45; }
+  .account-card:hover{transform:translateY(-2px); box-shadow:0 20px 44px rgba(15,23,42,.10);}
+  .account-card .head{display:flex; justify-content:space-between; align-items:flex-start; gap:34px; margin-bottom:8px; padding-right:22px;}
+  .account-card h3{font-size:18px; margin:0; color:var(--text); letter-spacing:-.02em;}
+  .editable-name{cursor:pointer;}
+  .editable-name:hover{color:var(--primary);}
+  .edit-hint{font-size:12px; opacity:.42;}
   .rename-input{
-    font-family:'Roboto Slab', serif; font-size:16.5px;
-    border:1.5px solid var(--thread-navy); border-radius:5px;
-    padding:2px 6px; background:#fff; color:var(--ink);
-    max-width:260px;
+    font:800 17px 'Inter', sans-serif;
+    border:1px solid var(--primary-2);
+    border-radius:12px;
+    padding:8px 10px;
+    background:#fff;
+    color:var(--text);
+    max-width:320px;
+    outline:none;
+    box-shadow:0 0 0 4px rgba(139,92,246,.14);
   }
-  .account-card .meta{
-    font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--ink-soft);
-  }
+  .account-card .meta,.account-card .files{font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--muted);}
+  .account-card .files{margin:9px 0 12px; word-break:break-word;}
   .account-card .subtotal{
-    font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:20px;
-    color:var(--thread-red-dark); white-space:nowrap;
-  }
-  .account-card .files{
-    font-size:11px; color:var(--ink-soft); font-family:'IBM Plex Mono', monospace;
-    margin-bottom:10px; word-break:break-word;
+    min-width:72px;
+    text-align:center;
+    border-radius:16px;
+    padding:10px 12px;
+    background:#f5f3ff;
+    color:var(--primary-dark);
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:900;
+    font-size:22px;
+    white-space:nowrap;
   }
   .remove-acc{
-    position:absolute; top:10px; right:10px;
-    background:none; border:none; color:var(--ink-soft);
-    font-size:15px; cursor:pointer; line-height:1;
+    position:absolute;
+    top:13px;
+    right:13px;
+    width:28px;
+    height:28px;
+    display:grid;
+    place-items:center;
+    background:#f8fafc;
+    border:1px solid var(--border);
+    border-radius:10px;
+    color:var(--muted);
+    font-size:14px;
+    cursor:pointer;
   }
-  .remove-acc:hover{ color:var(--thread-red); }
+  .remove-acc:hover{background:#fee2e2; color:#991b1b; border-color:#fecaca;}
 
-  .row{
-    display:grid; grid-template-columns:1fr 70px;
-    align-items:center; gap:12px;
-    background:#fff; border:1px solid var(--paper-line);
-    border-radius:6px; padding:8px 12px; margin-bottom:5px;
+  .row,.final-row{
+    display:grid;
+    grid-template-columns:1fr 78px;
+    align-items:center;
+    gap:12px;
+    border-radius:15px;
+    padding:11px 13px;
+    margin-bottom:8px;
   }
-  .row .sku{ font-family:'IBM Plex Mono', monospace; font-size:12.5px; font-weight:500; word-break:break-word; }
-  .row .qty{ font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:16px; text-align:right; color:var(--thread-red-dark); }
-  .row .bar-track{ height:5px; background:var(--paper-line); border-radius:3px; overflow:hidden; margin-top:4px; }
-  .row .bar-fill{ height:100%; background:var(--thread-red); border-radius:3px; }
+  .row{background:#f8fafc; border:1px solid var(--border);}
+  .row .sku,.final-row .sku{font-family:'IBM Plex Mono', monospace; font-size:12.5px; font-weight:700; word-break:break-word;}
+  .row .qty,.final-row .qty{font-family:'IBM Plex Mono', monospace; font-weight:900; font-size:17px; text-align:right;}
+  .row .qty{color:var(--primary-dark);}
+  .row .bar-track,.final-row .bar-track{height:6px; border-radius:999px; overflow:hidden; margin-top:6px;}
+  .row .bar-track{background:#e2e8f0;}
+  .row .bar-fill{height:100%; background:linear-gradient(90deg,var(--primary),var(--accent)); border-radius:999px;}
 
-  .mini-download{
-    font-family:'IBM Plex Mono', monospace; font-size:11px;
-    background:none; border:1px solid var(--kraft-dark); color:var(--ink-soft);
-    border-radius:5px; padding:4px 9px; cursor:pointer; margin-top:8px;
+  .mini-download, button.primary, button.ghost, button.ghost-light{
+    font-family:'Inter', sans-serif;
+    font-size:12.5px;
+    font-weight:900;
+    border-radius:13px;
+    padding:10px 14px;
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
   }
-  .mini-download:hover{ background:#fff; }
+  .mini-download{background:#fff; border:1px solid var(--border-strong); color:var(--primary-dark); margin-top:8px;}
+  .mini-download:hover{transform:translateY(-1px); box-shadow:0 8px 18px rgba(15,23,42,.08);}
+  .actions{display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;}
+  button.primary{background:linear-gradient(135deg,var(--primary),var(--accent)); color:#fff; border:none; box-shadow:0 12px 24px rgba(109,40,217,.24);}
+  button.primary:hover{transform:translateY(-1px);}
+  button.ghost{background:#fff; border:1px solid var(--border-strong); color:var(--text);}
+  button.ghost:hover{background:#f8fafc;}
+  button.ghost-light{background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.22); color:#fff;}
+  button.ghost-light:hover{background:rgba(255,255,255,.14);}
 
   .final-section{
-    margin-top:8px;
-    background:var(--thread-navy);
-    border-radius:10px;
-    padding:20px 18px 16px;
-    color:#f4ecd8;
+    position:relative;
+    overflow:hidden;
+    margin-top:0;
+    border-radius:26px;
+    padding:24px;
+    color:#fff;
+    background:
+      radial-gradient(circle at top right, rgba(236,72,153,.34), transparent 28%),
+      linear-gradient(135deg,#0f172a,#312e81 52%,#6d28d9);
+    box-shadow:var(--shadow);
   }
-  .final-section .eyebrow2{
-    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:.14em;
-    color:var(--brass-light); font-weight:600; margin-bottom:4px;
-  }
-  .final-section h2{
-    font-family:'Roboto Slab', serif; font-size:19px; margin:0 0 12px; color:#fff;
-  }
-  .final-summary{ display:flex; gap:16px; margin-bottom:14px; flex-wrap:wrap; }
-  .final-summary .fig{ }
-  .final-summary .fig .num{ font-family:'IBM Plex Mono', monospace; font-size:26px; font-weight:600; color:#fff; display:block; }
-  .final-summary .fig .lbl{ font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; color:#c9bfa2; }
-  .final-row{
-    display:grid; grid-template-columns:1fr 70px;
-    align-items:center; gap:12px;
-    background:rgba(255,255,255,0.06);
-    border-radius:6px; padding:8px 12px; margin-bottom:5px;
-  }
-  .final-row .sku{ font-family:'IBM Plex Mono', monospace; font-size:12.5px; font-weight:500; color:#f4ecd8; word-break:break-word;}
-  .final-row .qty{ font-family:'IBM Plex Mono', monospace; font-weight:700; font-size:17px; text-align:right; color:var(--brass-light); }
-  .final-row .bar-track{ height:5px; background:rgba(255,255,255,0.15); border-radius:3px; overflow:hidden; margin-top:4px; }
-  .final-row .bar-fill{ height:100%; background:var(--brass-light); border-radius:3px; }
+  .final-section::after{content:""; position:absolute; width:240px; height:240px; border-radius:50%; right:-80px; bottom:-120px; background:rgba(255,255,255,.10);}
+  .final-section > *{position:relative; z-index:1;}
+  .final-section .eyebrow2{font:800 11px 'IBM Plex Mono', monospace; letter-spacing:.14em; color:#fde68a; margin-bottom:7px; text-transform:uppercase;}
+  .final-section h2{font-size:24px; margin:0 0 16px; color:#fff; letter-spacing:-.03em;}
+  .final-summary{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px;}
+  .final-summary .fig{background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.16); border-radius:18px; padding:14px;}
+  .final-summary .fig .num{font-family:'IBM Plex Mono', monospace; font-size:30px; font-weight:900; color:#fff; display:block;}
+  .final-summary .fig .lbl{font-size:10.5px; letter-spacing:.07em; text-transform:uppercase; color:#ddd6fe; font-weight:800;}
+  .final-row{background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.11);}
+  .final-row .sku{color:#f8fafc;}
+  .final-row .qty{color:#fde68a;}
+  .final-row .bar-track{background:rgba(255,255,255,.18);}
+  .final-row .bar-fill{height:100%; background:linear-gradient(90deg,#fde68a,#ec4899); border-radius:999px;}
 
-  .actions{ display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
-  button.primary{
-    font-family:'IBM Plex Mono', monospace; font-size:12.5px; font-weight:600;
-    background:var(--brass); color:#2b2117; border:none; border-radius:6px;
-    padding:9px 16px; cursor:pointer;
-  }
-  button.primary:hover{ background:#cd9c40; }
-  button.ghost{
-    font-family:'IBM Plex Mono', monospace; font-size:12.5px;
-    background:none; border:1px solid var(--kraft-dark); color:var(--ink-soft);
-    border-radius:6px; padding:9px 14px; cursor:pointer;
-  }
-  button.ghost:hover{ background:var(--paper); }
-  button.ghost-light{
-    font-family:'IBM Plex Mono', monospace; font-size:12px;
-    background:none; border:1px solid rgba(255,255,255,0.35); color:#f4ecd8;
-    border-radius:6px; padding:8px 13px; cursor:pointer;
-  }
-  button.ghost-light:hover{ background:rgba(255,255,255,0.08); }
-
-  .history{ margin-top:26px; }
+  .history{margin-top:0;}
   .history-toggle{
-    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-soft);
-    background:none; border:none; text-decoration:underline; cursor:pointer; padding:0;
+    border:0;
+    border-radius:14px;
+    padding:12px 15px;
+    background:linear-gradient(135deg,var(--primary),var(--accent));
+    color:#fff;
+    font-weight:900;
+    cursor:pointer;
+    box-shadow:0 12px 24px rgba(109,40,217,.22);
   }
-  .history-panel{ display:none; margin-top:12px; }
-  .history-panel.show{ display:block; }
+  .history-panel{display:none; margin-top:14px;}
+  .history-panel.show{display:block;}
   .session{
-    background:var(--paper); border:1px solid var(--paper-line); border-radius:6px;
-    padding:8px 12px; font-size:12px; margin-bottom:6px;
-    display:flex; justify-content:space-between; color:var(--ink-soft);
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:13px 14px;
+    font-size:13px;
+    margin-bottom:8px;
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    color:var(--muted);
     font-family:'IBM Plex Mono', monospace;
   }
-  .session b{ color:var(--ink); }
-  .empty-note{
-    font-size:12.5px; color:var(--ink-soft); font-family:'IBM Plex Mono', monospace;
-    text-align:center; padding:10px;
+  .session b{color:var(--primary-dark);}
+  .empty-note{font-size:13px; color:var(--muted); text-align:center; padding:18px; background:#fff; border:1px dashed var(--border-strong); border-radius:18px;}
+
+  .toast-container{position:fixed; bottom:18px; right:18px; z-index:999; display:flex; flex-direction:column; gap:8px; max-width:340px;}
+  .toast{background:#111827; color:#fff; font-size:13px; line-height:1.45; padding:13px 15px; border-radius:16px; box-shadow:0 18px 40px rgba(0,0,0,.25); opacity:0; transform:translateY(8px); transition:opacity .25s ease, transform .25s ease;}
+  .toast.show{opacity:1; transform:none;}
+  .toast.toast-error{background:#991b1b;}
+  .stitch{display:none;}
+
+  .courier-section{margin-top:0;}
+  .courier-list{display:grid; gap:10px; margin-top:14px;}
+  .courier-row{
+    display:grid;
+    grid-template-columns:1fr 110px 110px;
+    gap:12px;
+    align-items:center;
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:12px 14px;
   }
+  .courier-name{font-weight:900; color:var(--text); word-break:break-word;}
+  .courier-meta{font-size:12px; color:var(--muted); margin-top:3px;}
+  .courier-num{font-family:'IBM Plex Mono', monospace; font-size:19px; font-weight:900; text-align:right; color:var(--primary-dark);}
+  .courier-label{display:block; font-size:10px; color:var(--muted); font-weight:800; text-transform:uppercase; letter-spacing:.05em; margin-top:2px;}
+  .courier-account-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-top:16px;}
+  .courier-account-card{background:#fff; border:1px solid var(--border); border-radius:18px; padding:14px;}
+  .courier-account-card h3{margin:0 0 10px; font-size:15px;}
+  .courier-small-row{display:grid; grid-template-columns:1fr 64px 64px; gap:8px; padding:8px 0; border-top:1px solid var(--border); align-items:center;}
+  .courier-small-row:first-of-type{border-top:0;}
+  .courier-small-row b{font-size:12.5px; word-break:break-word;}
+  .courier-small-row span{font-family:'IBM Plex Mono', monospace; text-align:right; font-size:12.5px; color:var(--primary-dark); font-weight:800;}
+
+  @media (max-width:900px){
+    body{padding:18px 12px 52px;}
+    .hero-card{grid-template-columns:1fr; padding:24px; border-radius:26px;}
+    .dashboard-grid{grid-template-columns:repeat(2,1fr);}
+    .account-bar{grid-template-columns:1fr;}
+    .final-summary{grid-template-columns:1fr;}
+    .courier-account-grid{grid-template-columns:1fr;}
+  }
+  @media (max-width:560px){
+    .dashboard-grid{grid-template-columns:1fr;}
+    .panel{padding:16px; border-radius:20px;}
+    .section-head{flex-direction:column;}
+    .tabs{gap:6px;}
+    .tab-btn{padding:10px 12px; font-size:13px;}
+    .account-card .head{gap:10px; flex-direction:column; padding-right:28px;}
+    .account-card .subtotal{min-width:auto;}
+    .row,.final-row{grid-template-columns:1fr 56px; padding:10px;}
+    .courier-row{grid-template-columns:1fr; gap:6px;}
+    .courier-num{text-align:left;}
+    .hero-side{display:none;}
+  }
+  .multi-qty-warning{ border-color:#f59e0b; background:#fffbeb; color:#7c2d12; }
+  .multi-qty-list{ margin-top:8px; display:grid; gap:6px; }
+  .multi-qty-row{ background:rgba(255,255,255,.72); border:1px solid rgba(245,158,11,.28); border-radius:10px; padding:7px 9px; }
+  .multi-qty-row span{ display:block; margin-top:2px; color:#92400e; font-size:11px; word-break:break-word; }
+
+
+  /* ---------------- Advanced UI v5 polish layer ---------------- */
+  :root{
+    --bg:#f6f8ff;
+    --surface:#ffffff;
+    --surface-2:#f8fafc;
+    --deep:#080f25;
+    --deep-2:#111a3a;
+    --violet:#6d28d9;
+    --violet-2:#7c3aed;
+    --pink:#ec4899;
+    --cyan:#06b6d4;
+    --lime:#22c55e;
+    --amber:#f59e0b;
+    --red:#ef4444;
+    --ring:0 0 0 4px rgba(124,58,237,.14);
+    --shadow-lg:0 34px 90px rgba(15,23,42,.16);
+    --shadow-md:0 18px 48px rgba(15,23,42,.10);
+    --shadow-sm:0 10px 28px rgba(15,23,42,.07);
+  }
+  body{
+    padding:24px 16px 70px;
+    background:
+      radial-gradient(circle at 8% -8%, rgba(124,58,237,.22), transparent 34%),
+      radial-gradient(circle at 92% 8%, rgba(236,72,153,.18), transparent 28%),
+      radial-gradient(circle at 50% 100%, rgba(6,182,212,.12), transparent 34%),
+      linear-gradient(180deg,#ffffff 0%,#f8f7ff 36%,#eef6ff 100%);
+  }
+  body::before{
+    opacity:.8;
+    background-image:
+      linear-gradient(rgba(109,40,217,.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(109,40,217,.055) 1px, transparent 1px);
+    background-size:38px 38px;
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background:
+      linear-gradient(120deg, transparent 0 34%, rgba(255,255,255,.45) 35%, transparent 36% 100%);
+    opacity:.28;
+  }
+  .wrap{max-width:1240px;}
+  .hero-card{
+    min-height:286px;
+    grid-template-columns:1.2fr .8fr;
+    align-items:stretch;
+    padding:0;
+    border-radius:34px;
+    border:1px solid rgba(255,255,255,.30);
+    background:
+      radial-gradient(circle at 76% 16%, rgba(236,72,153,.44), transparent 22%),
+      radial-gradient(circle at 36% 0%, rgba(6,182,212,.22), transparent 24%),
+      linear-gradient(135deg,#090e24 0%, #1e1b4b 45%, #5b21b6 100%);
+    box-shadow:var(--shadow-lg);
+  }
+  .hero-card::before{
+    content:"";
+    position:absolute;
+    inset:1px;
+    border-radius:33px;
+    background:
+      linear-gradient(135deg, rgba(255,255,255,.18), transparent 32%, rgba(255,255,255,.06));
+    pointer-events:none;
+  }
+  .hero-card::after{width:360px; height:360px; right:-130px; bottom:-150px; background:rgba(255,255,255,.09);}
+  .hero-content{padding:34px; display:flex; flex-direction:column; justify-content:center;}
+  .hero-content h1{font-size:clamp(34px,5vw,62px); max-width:760px;}
+  .sub{max-width:74ch; color:#dbeafe; font-size:15.5px;}
+  .eyebrow{background:rgba(255,255,255,.10); box-shadow:inset 0 1px 0 rgba(255,255,255,.16);}
+  .hero-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:22px;}
+  .hero-btn{
+    display:inline-flex; align-items:center; gap:9px; text-decoration:none;
+    border:1px solid rgba(255,255,255,.22); border-radius:16px;
+    padding:12px 15px; color:#fff; font-weight:900; font-size:13px;
+    background:rgba(255,255,255,.11); cursor:pointer; backdrop-filter:blur(12px);
+    transition:transform .16s ease, background .16s ease, box-shadow .16s ease;
+  }
+  .hero-btn.primary-hero{background:linear-gradient(135deg,#ffffff,#f5f3ff); color:#4c1d95; border-color:rgba(255,255,255,.72); box-shadow:0 16px 32px rgba(0,0,0,.14);}
+  .hero-btn:hover{transform:translateY(-2px); background:rgba(255,255,255,.18);}
+  .hero-btn.primary-hero:hover{background:#fff;}
+  .hero-side{padding:22px; display:grid; gap:14px; align-content:stretch;}
+  .command-card{
+    min-height:100%;
+    border-radius:28px;
+    padding:20px;
+    background:rgba(255,255,255,.13);
+    border:1px solid rgba(255,255,255,.18);
+    backdrop-filter:blur(18px);
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .live-pill{display:inline-flex; align-items:center; gap:8px; width:max-content; padding:8px 11px; border-radius:999px; background:rgba(16,185,129,.16); color:#dcfce7; font-weight:900; font-size:12px;}
+  .live-pill::before{content:""; width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 0 6px rgba(34,197,94,.14);}
+  .command-card h2{margin:18px 0 8px; font-size:24px; letter-spacing:-.04em;}
+  .command-card p{margin:0; color:#ddd6fe; line-height:1.55; font-size:13.2px;}
+  .mini-feature-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px;}
+  .mini-feature{padding:12px; border-radius:18px; background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.13);}
+  .mini-feature strong{display:block; font-size:18px;}
+  .mini-feature span{font-size:11px; color:#c7d2fe; font-weight:800; text-transform:uppercase; letter-spacing:.05em;}
+
+  .workflow-strip{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    margin:18px 0;
+  }
+  .workflow-step{
+    display:flex; gap:12px; align-items:flex-start;
+    padding:15px;
+    border-radius:22px;
+    background:rgba(255,255,255,.88);
+    border:1px solid rgba(226,232,240,.86);
+    box-shadow:var(--shadow-sm);
+    backdrop-filter:blur(12px);
+  }
+  .workflow-step b{
+    min-width:34px; height:34px; display:grid; place-items:center;
+    border-radius:13px; color:#fff; background:linear-gradient(135deg,var(--violet),var(--pink));
+    box-shadow:0 10px 18px rgba(109,40,217,.18);
+  }
+  .workflow-step strong{display:block; font-size:14px; margin-bottom:3px;}
+  .workflow-step span{display:block; font-size:12.5px; color:var(--muted); line-height:1.4;}
+
+  .dashboard-grid{grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; margin:18px 0;}
+  .stat-card{
+    position:relative; overflow:hidden; min-height:128px;
+    border-radius:26px; padding:18px;
+    background:rgba(255,255,255,.82);
+    border:1px solid rgba(255,255,255,.84);
+    box-shadow:var(--shadow-md);
+  }
+  .stat-card::after{content:""; position:absolute; inset:auto 14px 12px 14px; height:4px; border-radius:999px; background:linear-gradient(90deg,var(--violet),var(--pink)); opacity:.78;}
+  .stat-card[data-tone="green"]::after{background:linear-gradient(90deg,#10b981,#22c55e);}
+  .stat-card[data-tone="blue"]::after{background:linear-gradient(90deg,#2563eb,#06b6d4);}
+  .stat-card[data-tone="amber"]::after{background:linear-gradient(90deg,#f59e0b,#f97316);}
+  .stat-card:hover{transform:translateY(-4px); box-shadow:0 28px 64px rgba(15,23,42,.14);}
+  .stat-icon{width:42px; height:42px; border-radius:16px; margin-bottom:14px; background:#f5f3ff; box-shadow:inset 0 1px 0 rgba(255,255,255,.8);}
+  .stat-caption{font-size:11.5px; color:var(--muted-2); margin-top:3px; font-weight:700;}
+
+  .upload-panel{padding:0; overflow:hidden; border-radius:30px; background:rgba(255,255,255,.78);}
+  .upload-grid{display:grid; grid-template-columns:minmax(0,1.4fr) minmax(280px,.6fr); gap:0;}
+  .upload-main{padding:24px;}
+  .upload-tips{padding:24px; background:linear-gradient(180deg,#f8fafc,#f5f3ff); border-left:1px solid var(--border);}
+  .tip-title{font-size:14px; font-weight:900; margin:0 0 12px; color:var(--text);}
+  .tip-list{display:grid; gap:10px; margin:0; padding:0; list-style:none;}
+  .tip-list li{display:flex; gap:10px; align-items:flex-start; font-size:12.8px; line-height:1.45; color:var(--muted);}
+  .tip-list li::before{content:"✓"; flex:0 0 22px; height:22px; display:grid; place-items:center; border-radius:8px; background:#dcfce7; color:#047857; font-weight:900;}
+  .mini-note{margin-top:16px; padding:13px; border-radius:18px; background:#fff; border:1px solid var(--border); color:var(--muted); font-size:12.5px; line-height:1.48;}
+  .account-bar{grid-template-columns:200px 1fr;}
+  .drop{min-height:236px; display:flex; flex-direction:column; justify-content:center; align-items:center; border-radius:28px; background:linear-gradient(180deg,#ffffff,#fbf7ff);}
+  .drop::before{content:""; position:absolute; inset:12px; border-radius:22px; border:1px solid rgba(124,58,237,.08); pointer-events:none;}
+  .drop-title{font-size:18px;}
+  .drop-sub{font-size:13.5px;}
+  .upload-cta{padding:13px 20px; border-radius:16px;}
+
+  .tabs{
+    position:sticky; top:10px; z-index:20;
+    background:rgba(255,255,255,.80); backdrop-filter:blur(18px);
+    border-radius:22px; padding:8px; box-shadow:0 14px 34px rgba(15,23,42,.10);
+  }
+  .tab-btn{display:inline-flex; align-items:center; gap:8px; padding:12px 17px;}
+  .tab-icon{font-size:15px;}
+
+  .account-card{border-left:0; border-radius:28px; padding:0; overflow:hidden; background:rgba(255,255,255,.92);}
+  .account-card::before{content:""; display:block; height:6px; background:linear-gradient(90deg,var(--violet),var(--pink),var(--cyan));}
+  .account-card-inner{padding:18px;}
+  .account-card .head{align-items:center; padding-right:42px; margin-bottom:12px;}
+  .account-card h3{font-size:20px;}
+  .account-metrics{display:flex; gap:8px; flex-wrap:wrap; margin-top:9px;}
+  .metric-chip{display:inline-flex; align-items:center; gap:6px; padding:7px 10px; border-radius:999px; background:#f8fafc; border:1px solid var(--border); color:var(--muted); font-size:11.5px; font-weight:850;}
+  .metric-chip b{color:var(--text); font-family:'IBM Plex Mono', monospace;}
+  .account-card .subtotal{background:linear-gradient(135deg,#f5f3ff,#fff1f2); min-width:92px;}
+  .subtotal small{display:block; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-top:1px;}
+  .files{padding:10px 12px; border-radius:14px; background:#f8fafc; border:1px solid var(--border);}
+  .result-toolbar{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:14px 0 10px;}
+  .result-toolbar .label{font-size:12px; color:var(--muted); font-weight:900; text-transform:uppercase; letter-spacing:.06em;}
+  .list-shell{display:grid; gap:8px; max-height:560px; overflow:auto; padding-right:3px;}
+  .list-shell::-webkit-scrollbar{width:8px; height:8px;}
+  .list-shell::-webkit-scrollbar-thumb{background:#c4b5fd; border-radius:999px;}
+  .row,.final-row{grid-template-columns:44px 1fr 76px;}
+  .rank-badge{width:30px; height:30px; display:grid; place-items:center; border-radius:12px; background:#ede9fe; color:#5b21b6; font-family:'IBM Plex Mono', monospace; font-size:11px; font-weight:900;}
+  .row:hover{border-color:#c4b5fd; background:#fff; transform:translateY(-1px); box-shadow:0 10px 22px rgba(15,23,42,.06);}
+
+  .final-section{border-radius:30px; padding:26px;}
+  .final-summary{grid-template-columns:repeat(4,minmax(0,1fr));}
+  .final-summary .fig{min-height:94px; display:flex; flex-direction:column; justify-content:center;}
+  .top-sku-card{margin:12px 0 16px; padding:14px; border-radius:20px; background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.16);}
+  .top-sku-card b{display:block; color:#fff; font-size:13px; margin-bottom:6px;}
+  .top-sku-card span{display:block; color:#ddd6fe; font-family:'IBM Plex Mono', monospace; font-size:12.5px; word-break:break-word;}
+  .final-list-head{display:flex; align-items:center; justify-content:space-between; margin:12px 0 10px; color:#c7d2fe; font-size:12px; font-weight:900; text-transform:uppercase; letter-spacing:.06em;}
+  .final-row{grid-template-columns:44px 1fr 78px;}
+  .final-row .rank-badge{background:rgba(255,255,255,.13); color:#fde68a; border:1px solid rgba(255,255,255,.16);}
+
+  .courier-section{border-radius:30px;}
+  .courier-list{gap:12px;}
+  .courier-row{grid-template-columns:1fr 120px 120px; padding:14px; border-radius:20px; transition:transform .16s ease, box-shadow .16s ease;}
+  .courier-row:hover{transform:translateY(-2px); box-shadow:var(--shadow-sm);}
+  .courier-meter{height:7px; margin-top:8px; border-radius:999px; overflow:hidden; background:#e2e8f0;}
+  .courier-meter span{display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,var(--violet),var(--pink));}
+  .insight-box{margin:12px 0 4px; padding:13px 14px; border-radius:18px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; font-size:13px; line-height:1.45;}
+  .courier-account-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .courier-account-card{border-radius:22px; box-shadow:0 10px 24px rgba(15,23,42,.05);}
+
+  @media (max-width:1020px){
+    .hero-card,.upload-grid{grid-template-columns:1fr;}
+    .upload-tips{border-left:0; border-top:1px solid var(--border);}
+    .dashboard-grid{grid-template-columns:repeat(3,1fr);}
+    .workflow-strip{grid-template-columns:1fr;}
+    .courier-account-grid{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width:720px){
+    body{padding:14px 10px 52px;}
+    .hero-content{padding:24px;}
+    .hero-side{display:block; padding:0 18px 18px;}
+    .command-card{min-height:auto;}
+    .mini-feature-grid{grid-template-columns:1fr 1fr;}
+    .dashboard-grid{grid-template-columns:repeat(2,1fr);}
+    .upload-main,.upload-tips{padding:18px;}
+    .account-bar{grid-template-columns:1fr;}
+    .tabs{top:6px; border-radius:18px;}
+    .tab-btn{padding:10px 12px; font-size:12.5px;}
+    .tab-icon{display:none;}
+    .final-summary{grid-template-columns:repeat(2,1fr);}
+    .row,.final-row{grid-template-columns:34px 1fr 58px; gap:8px;}
+    .rank-badge{width:26px; height:26px; border-radius:10px;}
+    .courier-row{grid-template-columns:1fr 1fr 1fr;}
+    .courier-account-grid{grid-template-columns:1fr;}
+  }
+  @media (max-width:520px){
+    .hero-content h1{font-size:34px;}
+    .hero-actions{display:grid; grid-template-columns:1fr;}
+    .dashboard-grid{grid-template-columns:1fr;}
+    .final-summary{grid-template-columns:1fr;}
+    .courier-row{grid-template-columns:1fr;}
+    .courier-num{text-align:left;}
+    .account-card .head{align-items:flex-start;}
+  }
+
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="eyebrow">DISPATCH MANIFEST READER</div>
-  <h1>SKU Order Counter</h1>
-  <p class="sub">Alag-alag Meesho accounts ke PDF ek saath ya alag-alag daal do — account ka naam PDF se khud pehchana jayega. Pehle har account ka SKU breakdown alag dikhega, sabse last mein sabhi accounts ko milakar final combined total.</p>
-
-  <div class="account-bar">
-    <label for="accName">Naam force karna ho to (optional):</label>
-    <input type="text" id="accName" value="" placeholder="e.g. CartReal, Advance — khali chhodo to auto-detect hoga">
-  </div>
-
-  <div class="drop" id="drop">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-      <path d="M8 3 C 8 3, 4 6, 8 9 C 12 12, 8 15, 12 18"/>
-      <circle cx="17" cy="6" r="2.4"/>
-      <line x1="12" y1="18" x2="12" y2="22"/>
-    </svg>
-    <div class="drop-title">PDF(s) yahan drop karo ya click karke chuno</div>
-    <div class="drop-sub">Har PDF ka seller/account naam khud detect hoga ("return to" wale hisse se) — same naam wale automatically ek account mein combine ho jayenge</div>
-    <input type="file" id="fileInput" accept="application/pdf" multiple>
-  </div>
-
-  <div class="status" id="status"><span class="spool"></span><span id="statusText">Padh raha hoon...</span></div>
-  <div id="warnings"></div>
-  <div id="mergeNotes"></div>
-
-  <div class="accounts" id="accounts"></div>
-
-  <div id="finalWrap"></div>
-
-  <div class="stitch"></div>
-
-  <div class="history">
-    <button class="history-toggle" id="historyToggle">Pichle saved sessions dekhein →</button>
-    <div class="history-panel" id="historyPanel">
-      <div id="historyList"></div>
-      <div class="actions">
-        <button class="ghost" id="clearHistory">History Clear Karo</button>
+  <header class="hero-card">
+    <div class="hero-content">
+      <div class="eyebrow">Meesho Operations Dashboard</div>
+      <h1>SKU Dispatch Counter</h1>
+      <p class="sub">Multi-account shipping label PDF analyzer. SKU, quantity, account-wise breakup, final combined total aur delivery partner summary ek clean dashboard me ready.</p>
+      <div class="hero-actions">
+        <a class="hero-btn primary-hero" href="#uploadPanel">📤 PDF Upload</a>
+        <button class="hero-btn" type="button" onclick="activateTab('final')">📊 Final Report</button>
+        <button class="hero-btn" type="button" onclick="activateTab('courier')">🚚 Partner Check</button>
       </div>
     </div>
-  </div>
+    <div class="hero-side">
+      <div class="command-card">
+        <div>
+          <span class="live-pill">Ready</span>
+          <h2>Fast dispatch counting</h2>
+          <p>PDF browser me process hota hai. Same SKU merge, Qty 2/3 handling, account auto-detect aur CSV export built-in.</p>
+        </div>
+        <div class="mini-feature-grid">
+          <div class="mini-feature"><strong>SKU</strong><span>Clean merge</span></div>
+          <div class="mini-feature"><strong>Qty</strong><span>Double count safe</span></div>
+          <div class="mini-feature"><strong>CSV</strong><span>Export ready</span></div>
+          <div class="mini-feature"><strong>DP</strong><span>Courier summary</span></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="workflow-strip" aria-label="How it works">
+    <div class="workflow-step"><b>1</b><div><strong>PDF upload karo</strong><span>Ek ya multiple Meesho label PDFs select karo.</span></div></div>
+    <div class="workflow-step"><b>2</b><div><strong>Account-wise verify karo</strong><span>Seller name galat ho to card par click karke rename karo.</span></div></div>
+    <div class="workflow-step"><b>3</b><div><strong>Final CSV download karo</strong><span>SKU total, delivery partner aur full report export karo.</span></div></div>
+  </section>
+
+  <section class="dashboard-grid" aria-label="Dashboard summary">
+    <div class="stat-card" data-tone="blue"><div class="stat-icon">📄</div><div class="stat-label">Total PDFs</div><div class="stat-value" id="statFiles">0</div><div class="stat-caption">Uploaded files</div></div>
+    <div class="stat-card"><div class="stat-icon">🏪</div><div class="stat-label">Accounts</div><div class="stat-value" id="statAccounts">0</div><div class="stat-caption">Detected sellers</div></div>
+    <div class="stat-card" data-tone="green"><div class="stat-icon">🏷️</div><div class="stat-label">Unique SKUs</div><div class="stat-value" id="statSkus">0</div><div class="stat-caption">After cleanup</div></div>
+    <div class="stat-card" data-tone="amber"><div class="stat-icon">📦</div><div class="stat-label">Total Qty</div><div class="stat-value" id="statOrders">0</div><div class="stat-caption">Qty based count</div></div>
+    <div class="stat-card"><div class="stat-icon">🚚</div><div class="stat-label">Delivery Partners</div><div class="stat-value" id="statPartners">0</div><div class="stat-caption">Courier split</div></div>
+  </section>
+
+  <section class="panel upload-panel" id="uploadPanel">
+    <div class="upload-grid">
+      <div class="upload-main">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">PDF Upload Center</h2>
+            <p class="section-sub">Meesho shipping label PDF ek saath daalo. Account name khali chhodne par auto-detect hoga.</p>
+          </div>
+          <span class="badge">Browser based</span>
+        </div>
+
+        <div class="account-bar">
+          <label for="accName">Force account name</label>
+          <input type="text" id="accName" value="" placeholder="e.g. CartReal, Advance — khali chhodo to auto-detect hoga">
+        </div>
+
+        <div class="drop" id="drop">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 16V4"/>
+            <path d="M7 9l5-5 5 5"/>
+            <path d="M20 16.5V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.5"/>
+          </svg>
+          <div class="drop-title">PDF yahan drop karo ya select karo</div>
+          <div class="drop-sub">Same account ke PDFs automatically combine honge. Qty 2/3 orders alag se warn bhi honge.</div>
+          <button class="upload-cta" type="button" id="uploadBtn">PDF Select Karo</button>
+          <input type="file" id="fileInput" accept="application/pdf" multiple>
+        </div>
+
+        <div class="status" id="status"><span class="spool"></span><span id="statusText">Padh raha hoon...</span></div>
+        <div id="warnings"></div>
+        <div id="mergeNotes"></div>
+      </div>
+      <aside class="upload-tips">
+        <h3 class="tip-title">Smart checks included</h3>
+        <ul class="tip-list">
+          <li>Free Size, Qty aur NA columns ko SKU name se clean rakhta hai.</li>
+          <li>Qty 1 se ज्यादा ho to warning me order number ke saath dikhata hai.</li>
+          <li>Delivery partner readable ho to courier-wise order count banata hai.</li>
+          <li>Same seller name ke accounts ko combine karta hai, typo ho to suggestion deta hai.</li>
+        </ul>
+        <div class="mini-note"><b>Tip:</b> Agar seller name galat detect ho, result card ke account name par click karke rename karo. Same naam dalte hi merge ho jayega.</div>
+      </aside>
+    </div>
+  </section>
+
+  <nav class="tabs" aria-label="Result sections">
+    <button class="tab-btn active" type="button" data-tab="accounts"><span class="tab-icon">🏪</span>Account-wise</button>
+    <button class="tab-btn" type="button" data-tab="final"><span class="tab-icon">📊</span>Final Combined</button>
+    <button class="tab-btn" type="button" data-tab="courier"><span class="tab-icon">🚚</span>Delivery Partner</button>
+    <button class="tab-btn" type="button" data-tab="history"><span class="tab-icon">🕘</span>Saved History</button>
+  </nav>
+
+  <section class="tab-panel active" id="tab-accounts">
+    <div class="accounts" id="accounts"></div>
+  </section>
+
+  <section class="tab-panel" id="tab-final">
+    <div id="finalWrap"></div>
+  </section>
+
+  <section class="tab-panel" id="tab-courier">
+    <div id="courierWrap"></div>
+  </section>
+
+  <section class="tab-panel" id="tab-history">
+    <div class="panel history">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Saved Sessions</h2>
+          <p class="section-sub">Browser storage available ho to pichle sessions yahan dikhenge.</p>
+        </div>
+      </div>
+      <button class="history-toggle" id="historyToggle">Saved sessions load/refresh karo</button>
+      <div class="history-panel" id="historyPanel">
+        <div id="historyList"></div>
+        <div class="actions">
+          <button class="ghost" id="clearHistory">History Clear Karo</button>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -294,8 +910,21 @@ if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 }
 
+// Browser-safe storage fallback for normal Vercel/GitHub Pages hosting.
+if (!window.storage && window.localStorage) {
+  window.storage = {
+    async get(key){
+      const value = localStorage.getItem(key);
+      return value === null ? null : { value };
+    },
+    async set(key, value){ localStorage.setItem(key, value); return true; },
+    async delete(key){ localStorage.removeItem(key); return true; }
+  };
+}
+
 const dropEl = document.getElementById('drop');
 const fileInput = document.getElementById('fileInput');
+const uploadBtn = document.getElementById('uploadBtn');
 const statusEl = document.getElementById('status');
 const statusText = document.getElementById('statusText');
 const warningsEl = document.getElementById('warnings');
@@ -303,12 +932,120 @@ const mergeNotesEl = document.getElementById('mergeNotes');
 const accNameInput = document.getElementById('accName');
 const accountsEl = document.getElementById('accounts');
 const finalWrap = document.getElementById('finalWrap');
+const courierWrap = document.getElementById('courierWrap');
 
 let accounts = [];      // [{ id, name, fileNames:[], skuCounts:{key:qty} }]
 let displayNames = {};  // normalizedKey -> canonical display string
 let accCounter = 1;
 
-dropEl.addEventListener('click', () => fileInput.click());
+const statFiles = document.getElementById('statFiles');
+const statAccounts = document.getElementById('statAccounts');
+const statSkus = document.getElementById('statSkus');
+const statOrders = document.getElementById('statOrders');
+const statPartners = document.getElementById('statPartners');
+const tabButtons = document.querySelectorAll('.tab-btn');
+const tabPanels = document.querySelectorAll('.tab-panel');
+
+function activateTab(tabName){
+  tabButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
+  tabPanels.forEach(panel => panel.classList.toggle('active', panel.id === `tab-${tabName}`));
+  if (tabName === 'history') {
+    const panel = document.getElementById('historyPanel');
+    if (panel && panel.classList.contains('show')) renderHistoryList();
+  }
+}
+
+tabButtons.forEach(btn => btn.addEventListener('click', () => activateTab(btn.dataset.tab)));
+
+
+const DELIVERY_PARTNER_PATTERNS = [
+  { name:'Delhivery', re:/\bdelhivery\b/i },
+  { name:'Xpressbees', re:/\bxpress\s*bees\b|\bxpressbees\b/i },
+  { name:'Ecom Express', re:/\becom\s*express\b|\becomexpress\b/i },
+  { name:'Shadowfax', re:/\bshadow\s*fax\b|\bshadowfax\b/i },
+  { name:'Blue Dart', re:/\bblue\s*dart\b|\bbluedart\b/i },
+  { name:'Ekart', re:/\bekart\b/i },
+  { name:'Valmo', re:/\bvalmo\b/i },
+  { name:'DTDC', re:/\bdtdc\b/i },
+  { name:'ElasticRun', re:/\belastic\s*run\b|\belasticrun\b/i },
+  { name:'LoadShare', re:/\bload\s*share\b|\bloadshare\b/i },
+  { name:'Amazon Shipping', re:/\bamazon\s*shipping\b/i },
+  { name:'India Post', re:/\bindia\s*post\b|\bspeed\s*post\b/i }
+];
+
+function normalizeDeliveryPartner(name){
+  const raw = String(name || '').trim();
+  if (!raw) return 'Unknown Partner';
+  for (const p of DELIVERY_PARTNER_PATTERNS){
+    if (p.re.test(raw)) return p.name;
+  }
+  return raw.replace(/\s+/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+}
+
+function detectDeliveryPartner(lines){
+  const fullText = lines.map(line => line.items.map(it => it.str).join(' ')).join(' ');
+  for (const p of DELIVERY_PARTNER_PATTERNS){
+    if (p.re.test(fullText)) return p.name;
+  }
+  const labelMatch = fullText.match(/(?:delivery\s*partner|shipping\s*partner|courier|carrier|logistics)\s*[:\-]?\s*([A-Za-z][A-Za-z\s]{2,28})/i);
+  if (labelMatch) return normalizeDeliveryPartner(labelMatch[1]);
+  return 'Unknown Partner';
+}
+
+function computeCourierStatsForAccounts(accountList = accounts){
+  const stats = {};
+  accountList.forEach(acc => {
+    Object.entries(acc.fileContribs || {}).forEach(([fileName, contrib]) => {
+      (contrib.courierRows || []).forEach((row, idx) => {
+        const partner = normalizeDeliveryPartner(row.partner || row.deliveryPartner || 'Unknown Partner');
+        const qty = Number(row.qty || 1);
+        const orderKey = row.orderNo ? `${acc.id}|${row.orderNo}` : `${acc.id}|${fileName}|${idx}`;
+        if (!stats[partner]) stats[partner] = { orders:0, qty:0, orderKeys:{}, accounts:{} };
+        if (!stats[partner].orderKeys[orderKey]){
+          stats[partner].orderKeys[orderKey] = true;
+          stats[partner].orders += 1;
+        }
+        stats[partner].qty += qty;
+        if (!stats[partner].accounts[acc.name]) stats[partner].accounts[acc.name] = { orders:0, qty:0, orderKeys:{} };
+        if (!stats[partner].accounts[acc.name].orderKeys[orderKey]){
+          stats[partner].accounts[acc.name].orderKeys[orderKey] = true;
+          stats[partner].accounts[acc.name].orders += 1;
+        }
+        stats[partner].accounts[acc.name].qty += qty;
+      });
+    });
+  });
+  return stats;
+}
+
+function sortedCourierEntries(stats){
+  return Object.entries(stats).sort((a,b) => b[1].orders - a[1].orders || b[1].qty - a[1].qty || a[0].localeCompare(b[0]));
+}
+
+function updateStats(){
+  const combined = {};
+  let totalFiles = 0;
+  accounts.forEach(acc => {
+    totalFiles += acc.fileNames.length;
+    Object.entries(acc.skuCounts).forEach(([key, qty]) => {
+      combined[key] = (combined[key] || 0) + qty;
+    });
+  });
+  const totalOrders = Object.values(combined).reduce((sum, qty) => sum + qty, 0);
+  if (statFiles) statFiles.textContent = totalFiles;
+  if (statAccounts) statAccounts.textContent = accounts.length;
+  if (statSkus) statSkus.textContent = Object.keys(combined).length;
+  if (statOrders) statOrders.textContent = totalOrders;
+  if (statPartners) statPartners.textContent = sortedCourierEntries(computeCourierStatsForAccounts()).length;
+}
+updateStats();
+
+function openFilePicker(){
+  if (fileInput) fileInput.click();
+}
+
+dropEl.addEventListener('click', openFilePicker);
+if (uploadBtn) uploadBtn.addEventListener('click', e => { e.stopPropagation(); openFilePicker(); });
 dropEl.addEventListener('dragover', e => { e.preventDefault(); dropEl.classList.add('drag'); });
 dropEl.addEventListener('dragleave', () => dropEl.classList.remove('drag'));
 dropEl.addEventListener('drop', e => {
@@ -441,7 +1178,7 @@ function reassignFileToAccount(oldAccId, fileName, newAccountName){
 
   const newAcc = getOrCreateAccount(newAccountName);
   newAcc.fileContribs = newAcc.fileContribs || {};
-  newAcc.fileContribs[fileName] = { skuCounts: { ...contrib.skuCounts } };
+  newAcc.fileContribs[fileName] = { skuCounts: { ...contrib.skuCounts }, courierRows: (contrib.courierRows || []).map(r => ({ ...r })) };
   Object.entries(contrib.skuCounts).forEach(([key, qty]) => {
     newAcc.skuCounts[key] = (newAcc.skuCounts[key] || 0) + qty;
   });
@@ -492,6 +1229,7 @@ async function handleFiles(fileList){
   let mergedAny = false;
   const detectedNamesUsed = new Set();
   const lowConfidenceFiles = []; // [{fileName, accId, candidateNames}]
+  const multiQtyRows = []; // rows where PDF Qty column is more than 1
 
   for (const file of files){
     try{
@@ -505,14 +1243,19 @@ async function handleFiles(fileList){
       const finalName = forcedName || detectedName || 'Unknown Seller';
       detectedNamesUsed.add(finalName);
       const acc = getOrCreateAccount(finalName);
-      const contrib = { skuCounts: {} };
-      for (const { rawSku, qty } of skuRows){
+      const contrib = { skuCounts: {}, courierRows: [] };
+      skuRows.forEach(({ rawSku, qty, orderNo, deliveryPartner }, rowIndex) => {
         const { key, display } = normalizeSku(rawSku);
+        const partner = normalizeDeliveryPartner(deliveryPartner || 'Unknown Partner');
+        if (qty > 1){
+          multiQtyRows.push({ fileName: file.name, account: finalName, sku: display, qty, orderNo: orderNo || 'N/A' });
+        }
         if (!displayNames[key]) displayNames[key] = display;
         if (acc.skuCounts[key] !== undefined) mergedAny = true;
         acc.skuCounts[key] = (acc.skuCounts[key] || 0) + qty;
         contrib.skuCounts[key] = (contrib.skuCounts[key] || 0) + qty;
-      }
+        contrib.courierRows.push({ partner, qty, orderNo: orderNo || '', sku: display, rowIndex });
+      });
       acc.fileNames.push(file.name);
       acc.fileContribs = acc.fileContribs || {};
       acc.fileContribs[file.name] = contrib;
@@ -550,7 +1293,23 @@ async function handleFiles(fileList){
       `;
     }).join('');
   }
+  if (multiQtyRows.length){
+    const preview = multiQtyRows.slice(0, 25).map(row => `
+      <div class="multi-qty-row">
+        <b>${row.qty} pcs</b> · ${escapeHtml(row.sku)}
+        <span>${escapeHtml(row.account)} · Order: ${escapeHtml(row.orderNo)} · File: ${escapeHtml(row.fileName)}</span>
+      </div>
+    `).join('');
+    const more = multiQtyRows.length > 25 ? `<div class="multi-qty-row"><b>+${multiQtyRows.length - 25}</b> aur multi-qty rows CSV/report me count ho chuki hain.</div>` : '';
+    warningsEl.innerHTML += `
+      <div class="warn multi-qty-warning">
+        <b>Double/Multi Quantity orders मिले:</b> Qty column me 1 se zyada quantity mili hai, isliye total count me wahi quantity add ki gayi hai.
+        <div class="multi-qty-list">${preview}${more}</div>
+      </div>
+    `;
+  }
   renderAll();
+  activateTab('accounts');
   suggestFuzzyAccountMerges();
   saveSessionToHistory();
 }
@@ -672,6 +1431,7 @@ async function extractFromPdf(arrayBuffer){
     }).filter(t => t.length > 0);
 
     collectSellerCandidates(lines, nameCandidates);
+    const deliveryPartner = detectDeliveryPartner(lines);
 
     for (let i = 0; i < tokenLines.length; i++){
       const t = tokenLines[i];
@@ -679,7 +1439,7 @@ async function extractFromPdf(arrayBuffer){
         const dataTokens = tokenLines[i+1];
         const parsed = parseDataLine(dataTokens);
         if (parsed){
-          skuRows.push({ rawSku: parsed.sku, qty: parsed.qty });
+          skuRows.push({ rawSku: parsed.sku, qty: parsed.qty, orderNo: parsed.orderNo, deliveryPartner });
           rowsFound++;
         }
       }
@@ -737,13 +1497,20 @@ function parseDataLine(tokensIn){
   // Order No.: expected to be a long digit run (with an optional _N/-N suffix) —
   // long enough (5+ digits) that it can never be confused with a 1-3 digit qty.
   const orderNoRe = /^\d{5,}([_-]\d+)?$/;
+  let orderNo = '';
   if (orderNoRe.test(arr[arr.length - 1])){
-    arr.pop();
+    orderNo = arr.pop();
   } else if (arr.length >= 2 && orderNoRe.test(arr[arr.length - 2] + arr[arr.length - 1])){
     // some PDFs split a long order number across two whitespace-joined tokens
-    arr.splice(arr.length - 2, 2);
+    orderNo = arr.splice(arr.length - 2, 2).join('');
   }
   if (!arr.length) return null;
+
+  // Color/blank marker: Meesho labels often print "NA" when color is blank.
+  // Treat NA/N/A as a missing color column so values like "Free Size 1 NA"
+  // do not get attached to the SKU name.
+  const isBlankColorToken = value => /^(na|n\/?a|none|null|-|—)$/i.test(String(value || '').trim());
+  while (arr.length && isBlankColorToken(arr[arr.length - 1])) arr.pop();
 
   // Color: try a known two-word phrase first, then a known single word. If the
   // trailing token(s) don't match any known color, assume that column was blank
@@ -776,7 +1543,7 @@ function parseDataLine(tokensIn){
 
   const sku = arr.join(' ').trim();
   if (!sku) return null;
-  return { sku, qty };
+  return { sku, qty, orderNo };
 }
 
 // normalize so trivial punctuation/case/space variants of the same SKU merge correctly
@@ -784,6 +1551,9 @@ function normalizeSku(raw){
   let s = raw.trim();
   s = s.replace(/\.+$/, '');       // strip trailing dots/ellipsis
   s = s.replace(/\s+/g, ' ');      // collapse whitespace
+  // Safety cleanup for already-extracted rows where size/qty/color leaked into SKU display.
+  s = s.replace(/\s+free\s+size\s+\d{1,3}\s+(na|n\/?a)$/i, '');
+  s = s.replace(/\s+free\s+size\s+(na|n\/?a)$/i, '');
   const key = s.toUpperCase();
   return { key, display: s };
 }
@@ -835,18 +1605,22 @@ function renameAccount(id, newName){
 }
 
 function renderAll(){
+  updateStats();
   renderAccounts();
   renderFinal();
+  renderCouriers();
 }
 
 function renderAccounts(){
-  if (!accounts.length){ accountsEl.innerHTML = ''; return; }
+  if (!accounts.length){ accountsEl.innerHTML = '<div class="empty-note">PDF upload karne ke baad account-wise SKU result yahan dikhega.</div>'; return; }
   accountsEl.innerHTML = accounts.map(acc => {
     const entries = Object.entries(acc.skuCounts).sort((a,b) => b[1]-a[1]);
     const total = entries.reduce((s,[,q]) => s+q, 0);
     const max = Math.max(1, ...entries.map(([,q]) => q));
-    const rows = entries.map(([key, qty]) => `
+    const topSku = entries[0] ? (displayNames[entries[0][0]] || entries[0][0]) : '-';
+    const rows = entries.map(([key, qty], idx) => `
       <div class="row">
+        <div class="rank-badge">#${idx + 1}</div>
         <div>
           <div class="sku">${escapeHtml(displayNames[key] || key)}</div>
           <div class="bar-track"><div class="bar-fill" style="width:${(qty/max*100).toFixed(0)}%"></div></div>
@@ -857,16 +1631,25 @@ function renderAccounts(){
     return `
       <div class="account-card" data-id="${acc.id}">
         <button class="remove-acc" onclick="removeAccount('${acc.id}')" title="Account hatao">✕</button>
-        <div class="head">
-          <div>
-            <h3 class="editable-name" title="Rename karne ke liye click karo" onclick="startRename('${acc.id}', this)">${escapeHtml(acc.name)} <span class="edit-hint">✎</span></h3>
-            <div class="meta">${acc.fileNames.length} file(s) · ${entries.length} SKU</div>
+        <div class="account-card-inner">
+          <div class="head">
+            <div>
+              <h3 class="editable-name" title="Rename karne ke liye click karo" onclick="startRename('${acc.id}', this)">${escapeHtml(acc.name)} <span class="edit-hint">✎</span></h3>
+              <div class="account-metrics">
+                <span class="metric-chip"><b>${acc.fileNames.length}</b> PDF</span>
+                <span class="metric-chip"><b>${entries.length}</b> SKU</span>
+                <span class="metric-chip"><b>${escapeHtml(topSku)}</b> top SKU</span>
+              </div>
+            </div>
+            <div class="subtotal">${total}<small>Total Qty</small></div>
           </div>
-          <div class="subtotal">${total}</div>
+          <div class="files">${acc.fileNames.map(escapeHtml).join(' · ')}</div>
+          <div class="result-toolbar">
+            <span class="label">SKU Breakdown</span>
+            <button class="mini-download" onclick="downloadAccountCsv('${acc.id}')">Account CSV</button>
+          </div>
+          <div class="list-shell">${rows}</div>
         </div>
-        <div class="files">${acc.fileNames.map(escapeHtml).join(' · ')}</div>
-        ${rows}
-        <button class="mini-download" onclick="downloadAccountCsv('${acc.id}')">Is account ka CSV</button>
       </div>
     `;
   }).join('');
@@ -879,11 +1662,15 @@ function downloadAccountCsv(id){
   let csv = 'SKU,Qty\n';
   entries.forEach(([key, qty]) => { csv += `"${(displayNames[key]||key).replace(/"/g,'""')}",${qty}\n`; });
   csv += `TOTAL,${entries.reduce((s,[,q])=>s+q,0)}\n`;
+  csv += `\nDelivery Partner,Orders,Qty\n`;
+  sortedCourierEntries(computeCourierStatsForAccounts([acc])).forEach(([partner, s]) => {
+    csv += `"${partner.replace(/"/g,'""')}",${s.orders},${s.qty}\n`;
+  });
   triggerDownload(csv, `${acc.name.replace(/[^a-z0-9]+/gi,'_')}_sku_count.csv`);
 }
 
 function renderFinal(){
-  if (!accounts.length){ finalWrap.innerHTML = ''; return; }
+  if (!accounts.length){ finalWrap.innerHTML = '<div class="empty-note">Abhi final combined result ke liye koi PDF data nahi hai.</div>'; return; }
   const combined = {};
   accounts.forEach(acc => {
     Object.entries(acc.skuCounts).forEach(([key, qty]) => {
@@ -893,8 +1680,13 @@ function renderFinal(){
   const entries = Object.entries(combined).sort((a,b) => b[1]-a[1]);
   const total = entries.reduce((s,[,q]) => s+q, 0);
   const max = Math.max(1, ...entries.map(([,q]) => q));
-  const rows = entries.map(([key, qty]) => `
+  const top = entries[0];
+  const topSku = top ? (displayNames[top[0]] || top[0]) : '-';
+  const topQty = top ? top[1] : 0;
+  const topShare = total ? ((topQty / total) * 100).toFixed(1) : '0.0';
+  const rows = entries.map(([key, qty], idx) => `
     <div class="final-row">
+      <div class="rank-badge">#${idx + 1}</div>
       <div>
         <div class="sku">${escapeHtml(displayNames[key] || key)}</div>
         <div class="bar-track"><div class="bar-fill" style="width:${(qty/max*100).toFixed(0)}%"></div></div>
@@ -907,14 +1699,20 @@ function renderFinal(){
       <div class="eyebrow2">SABHI ACCOUNTS · FINAL COMBINED</div>
       <h2>Combined SKU Total</h2>
       <div class="final-summary">
-        <div class="fig"><span class="num">${total}</span><span class="lbl">Total Orders</span></div>
+        <div class="fig"><span class="num">${total}</span><span class="lbl">Total Qty</span></div>
         <div class="fig"><span class="num">${entries.length}</span><span class="lbl">Distinct SKU</span></div>
         <div class="fig"><span class="num">${accounts.length}</span><span class="lbl">Accounts</span></div>
+        <div class="fig"><span class="num">${topShare}%</span><span class="lbl">Top SKU Share</span></div>
       </div>
-      ${rows}
+      <div class="top-sku-card">
+        <b>Top moving SKU</b>
+        <span>${escapeHtml(topSku)} · ${topQty} qty</span>
+      </div>
+      <div class="final-list-head"><span>SKU list</span><span>Qty</span></div>
+      <div class="list-shell">${rows}</div>
       <div class="actions">
         <button class="ghost-light" id="downloadFinalCsv">Combined Final CSV</button>
-        <button class="ghost-light" id="downloadFullCsv">Poori Report CSV (account-wise + final)</button>
+        <button class="ghost-light" id="downloadFullCsv">Full Report CSV</button>
       </div>
     </div>
   `;
@@ -935,8 +1733,99 @@ function renderFinal(){
     csv += `FINAL COMBINED,\nSKU,Qty\n`;
     entries.forEach(([key, qty]) => { csv += `"${(displayNames[key]||key).replace(/"/g,'""')}",${qty}\n`; });
     csv += `GRAND TOTAL,${total}\n`;
+    csv += `\nDELIVERY PARTNER SUMMARY\nDelivery Partner,Orders,Qty,Accounts\n`;
+    sortedCourierEntries(computeCourierStatsForAccounts(accounts)).forEach(([partner, s]) => {
+      csv += `"${partner.replace(/"/g,'""')}",${s.orders},${s.qty},"${Object.keys(s.accounts).join(' | ').replace(/"/g,'""')}"\n`;
+    });
     triggerDownload(csv, `full_multi_account_report.csv`);
   });
+}
+
+
+function renderCouriers(){
+  if (!courierWrap) return;
+  if (!accounts.length){
+    courierWrap.innerHTML = '<div class="empty-note">PDF upload karne ke baad delivery partner-wise result yahan dikhega.</div>';
+    return;
+  }
+  const stats = computeCourierStatsForAccounts(accounts);
+  const entries = sortedCourierEntries(stats);
+  if (!entries.length){
+    courierWrap.innerHTML = '<div class="empty-note">Is PDF me delivery partner text reliably detect nahi hua. Agar label par courier name visible hai to updated PDF sample se rule add kiya ja sakta hai.</div>';
+    return;
+  }
+  const totalOrders = entries.reduce((sum, [,s]) => sum + s.orders, 0);
+  const totalQty = entries.reduce((sum, [,s]) => sum + s.qty, 0);
+  const unknown = stats['Unknown Partner'] ? stats['Unknown Partner'].orders : 0;
+  const maxOrders = Math.max(1, ...entries.map(([,s]) => s.orders));
+  const rows = entries.map(([partner, s]) => `
+    <div class="courier-row">
+      <div>
+        <div class="courier-name">${escapeHtml(partner)}</div>
+        <div class="courier-meta">${Object.keys(s.accounts).length} account(s) · ${((s.orders / Math.max(1,totalOrders)) * 100).toFixed(1)}% order share</div>
+        <div class="courier-meter"><span style="width:${(s.orders / maxOrders * 100).toFixed(0)}%"></span></div>
+      </div>
+      <div class="courier-num">${s.orders}<span class="courier-label">Orders</span></div>
+      <div class="courier-num">${s.qty}<span class="courier-label">Qty</span></div>
+    </div>
+  `).join('');
+
+  const accountBlocks = accounts.map(acc => {
+    const accStats = sortedCourierEntries(computeCourierStatsForAccounts([acc]));
+    const accRows = accStats.length ? accStats.map(([partner, s]) => `
+      <div class="courier-small-row"><b>${escapeHtml(partner)}</b><span>${s.orders}</span><span>${s.qty}</span></div>
+    `).join('') : '<div class="empty-note">Delivery partner detect nahi hua.</div>';
+    return `
+      <div class="courier-account-card">
+        <h3>${escapeHtml(acc.name)}</h3>
+        <div class="courier-small-row"><b>Partner</b><span>Orders</span><span>Qty</span></div>
+        ${accRows}
+      </div>
+    `;
+  }).join('');
+
+  const insight = unknown ? `<div class="insight-box">${unknown} order(s) me delivery partner reliably detect nahi hua. PDF label me courier text visible ho to uska sample rule add karke detection aur strong kiya ja sakta hai.</div>` : `<div class="insight-box">Delivery partner detection clean hai. Orders unique Order No. se count ho rahe hain aur Qty alag total me dikh rahi hai.</div>`;
+
+  courierWrap.innerHTML = `
+    <div class="panel courier-section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Delivery Partner Summary</h2>
+          <p class="section-sub">Order count unique Order No. se count hota hai. Qty alag dikhaya gaya hai, taaki double quantity orders confuse na karein.</p>
+        </div>
+        <span class="badge">${entries.length} partner(s)</span>
+      </div>
+      <div class="final-summary">
+        <div class="fig"><span class="num">${totalOrders}</span><span class="lbl">Total Orders</span></div>
+        <div class="fig"><span class="num">${totalQty}</span><span class="lbl">Total Qty</span></div>
+        <div class="fig"><span class="num">${unknown}</span><span class="lbl">Unknown Orders</span></div>
+        <div class="fig"><span class="num">${entries[0] ? escapeHtml(entries[0][0]).slice(0,12) : '-'}</span><span class="lbl">Top Partner</span></div>
+      </div>
+      ${insight}
+      <div class="courier-list">${rows}</div>
+      <div class="actions">
+        <button class="primary" id="downloadCourierCsv">Delivery Partner CSV</button>
+      </div>
+      <div class="courier-account-grid">${accountBlocks}</div>
+    </div>
+  `;
+  document.getElementById('downloadCourierCsv').addEventListener('click', downloadCourierCsv);
+}
+
+function downloadCourierCsv(){
+  const stats = computeCourierStatsForAccounts(accounts);
+  const entries = sortedCourierEntries(stats);
+  let csv = 'Delivery Partner,Orders,Qty,Accounts\n';
+  entries.forEach(([partner, s]) => {
+    csv += `"${partner.replace(/"/g,'""')}",${s.orders},${s.qty},"${Object.keys(s.accounts).join(' | ').replace(/"/g,'""')}"\n`;
+  });
+  csv += '\nAccount-wise Delivery Partner,Orders,Qty\n';
+  accounts.forEach(acc => {
+    sortedCourierEntries(computeCourierStatsForAccounts([acc])).forEach(([partner, s]) => {
+      csv += `"${acc.name.replace(/"/g,'""')} - ${partner.replace(/"/g,'""')}",${s.orders},${s.qty}\n`;
+    });
+  });
+  triggerDownload(csv, 'delivery_partner_summary.csv');
 }
 
 function triggerDownload(csvText, filename){
