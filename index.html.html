@@ -97,6 +97,22 @@
     margin-top:10px; background:#eef3ea; border:1px solid #b9cdb0; color:var(--green);
     font-size:12px; padding:7px 12px; border-radius:6px; font-family:'IBM Plex Mono', monospace;
   }
+  .warn.low-confidence, .merge-note.merge-suggest{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between;
+  }
+  .low-confidence-actions, .merge-suggest-actions{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .low-confidence-actions select{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; padding:5px 7px;
+    border:1px solid var(--kraft-dark); border-radius:5px; background:#fff; color:var(--ink);
+  }
+  .toast-container{ position:fixed; bottom:18px; right:18px; z-index:999; display:flex; flex-direction:column; gap:8px; max-width:320px; }
+  .toast{
+    background:var(--ink); color:var(--paper); font-family:'IBM Plex Sans', sans-serif; font-size:13px;
+    padding:11px 15px; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.25);
+    opacity:0; transform:translateY(8px); transition:opacity .25s ease, transform .25s ease;
+  }
+  .toast.show{ opacity:1; transform:none; }
+  .toast.toast-error{ background:var(--thread-red-dark); }
 
   .accounts{ margin-top:24px; }
   .account-card{
@@ -308,16 +324,160 @@ fileInput.addEventListener('change', e => {
 function setStatus(msg){ statusEl.classList.add('show'); statusText.textContent = msg; }
 function clearStatus(){ statusEl.classList.remove('show'); }
 
-function accKeyOf(name){ return (name || '').trim().toUpperCase(); }
+// Case/whitespace/punctuation-only differences ("CartReal" vs "Cart Real") collapse
+// to the same key automatically — that's unambiguous. Genuine near-misses (typos)
+// are handled separately by fuzzyNameSimilar(), which prompts for confirmation
+// instead of auto-merging, since those *could* be two different accounts.
+function accKeyOf(name){ return (name || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+
+function levenshtein(a, b){
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++){
+    for (let j = 1; j <= n; j++){
+      dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] : 1 + Math.min(dp[i-1][j-1], dp[i-1][j], dp[i][j-1]);
+    }
+  }
+  return dp[m][n];
+}
+
+// True for near-but-not-identical normalized names (small typos), false for
+// names that are either identical after normalization (handled by accKeyOf
+// already) or too different to plausibly be the same account.
+function fuzzyNameSimilar(nameA, nameB){
+  const a = accKeyOf(nameA), b = accKeyOf(nameB);
+  if (!a || !b || a === b) return false;
+  const dist = levenshtein(a, b);
+  const maxLen = Math.max(a.length, b.length);
+  if (maxLen < 4) return false; // too short to fuzzy-match reliably
+  return dist > 0 && dist <= Math.max(1, Math.round(maxLen * 0.2));
+}
 
 function getOrCreateAccount(name){
   const wantKey = accKeyOf(name);
   let acc = accounts.find(a => accKeyOf(a.name) === wantKey);
   if (!acc){
-    acc = { id: 'acc_' + Date.now() + '_' + Math.random().toString(36).slice(2,7), name: name.trim(), fileNames: [], skuCounts: {} };
+    acc = { id: 'acc_' + Date.now() + '_' + Math.random().toString(36).slice(2,7), name: name.trim(), fileNames: [], fileContribs: {}, skuCounts: {} };
     accounts.push(acc);
   }
   return acc;
+}
+
+// Shared by the rename-triggered merge and the fuzzy-match-suggested merge: folds
+// sourceAcc's data into targetAcc and removes sourceAcc from the accounts list.
+function mergeAccountInto(sourceAcc, targetAcc){
+  Object.entries(sourceAcc.skuCounts).forEach(([key, qty]) => {
+    targetAcc.skuCounts[key] = (targetAcc.skuCounts[key] || 0) + qty;
+  });
+  targetAcc.fileNames.push(...sourceAcc.fileNames);
+  targetAcc.fileContribs = targetAcc.fileContribs || {};
+  Object.entries(sourceAcc.fileContribs || {}).forEach(([fileName, contrib]) => {
+    targetAcc.fileContribs[fileName] = contrib;
+  });
+  accounts = accounts.filter(a => a.id !== sourceAcc.id);
+}
+
+const dismissedMergeSuggestions = new Set();
+
+// Post-pass over the current account list: surfaces a "did you mean to merge
+// these?" banner for any pair of accounts with fuzzily-similar (but not
+// identical) names, instead of merging them silently.
+function suggestFuzzyAccountMerges(){
+  const suggestions = [];
+  for (let i = 0; i < accounts.length; i++){
+    for (let j = i + 1; j < accounts.length; j++){
+      const a = accounts[i], b = accounts[j];
+      const pairKey = [a.id, b.id].sort().join('|');
+      if (dismissedMergeSuggestions.has(pairKey)) continue;
+      if (fuzzyNameSimilar(a.name, b.name)) suggestions.push({ a, b, pairKey });
+    }
+  }
+  if (!suggestions.length) return;
+  mergeNotesEl.innerHTML += suggestions.map(({ a, b, pairKey }) => `
+    <div class="merge-note merge-suggest" data-pair="${pairKey}">
+      "${escapeHtml(a.name)}" aur "${escapeHtml(b.name)}" milte-julte naam hain — kya ye ek hi account hai?
+      <span class="merge-suggest-actions">
+        <button class="mini-download" onclick="confirmFuzzyMerge('${a.id}','${b.id}')">Haan, Merge Karo</button>
+        <button class="mini-download" onclick="dismissFuzzyMerge('${pairKey}')">Nahi, Alag Rakho</button>
+      </span>
+    </div>
+  `).join('');
+}
+
+function confirmFuzzyMerge(idA, idB){
+  const a = accounts.find(x => x.id === idA), b = accounts.find(x => x.id === idB);
+  if (!a || !b) return;
+  mergeAccountInto(b, a);
+  renderAll();
+  saveSessionToHistory();
+}
+
+function dismissFuzzyMerge(pairKey){
+  dismissedMergeSuggestions.add(pairKey);
+  const el = mergeNotesEl.querySelector(`[data-pair="${pairKey}"]`);
+  if (el) el.remove();
+}
+
+// Moves one already-processed file's SKU contribution from the (possibly
+// wrongly auto-detected) account it landed in over to the correct account —
+// used by the low-confidence seller-name review prompt.
+function reassignFileToAccount(oldAccId, fileName, newAccountName){
+  const oldAcc = accounts.find(a => a.id === oldAccId);
+  if (!oldAcc) return;
+  const contrib = oldAcc.fileContribs && oldAcc.fileContribs[fileName];
+  if (!contrib) return;
+
+  Object.entries(contrib.skuCounts).forEach(([key, qty]) => {
+    oldAcc.skuCounts[key] = (oldAcc.skuCounts[key] || 0) - qty;
+    if (oldAcc.skuCounts[key] <= 0) delete oldAcc.skuCounts[key];
+  });
+  oldAcc.fileNames = oldAcc.fileNames.filter(f => f !== fileName);
+  delete oldAcc.fileContribs[fileName];
+  if (!oldAcc.fileNames.length) accounts = accounts.filter(a => a.id !== oldAccId);
+
+  const newAcc = getOrCreateAccount(newAccountName);
+  newAcc.fileContribs = newAcc.fileContribs || {};
+  newAcc.fileContribs[fileName] = { skuCounts: { ...contrib.skuCounts } };
+  Object.entries(contrib.skuCounts).forEach(([key, qty]) => {
+    newAcc.skuCounts[key] = (newAcc.skuCounts[key] || 0) + qty;
+  });
+  if (!newAcc.fileNames.includes(fileName)) newAcc.fileNames.push(fileName);
+
+  renderAll();
+  saveSessionToHistory();
+}
+
+function applyLowConfidenceChoice(selectId, oldAccId, fileName){
+  const select = document.getElementById(selectId);
+  if (!select) return;
+  let newName = select.value;
+  if (newName === '__custom__'){
+    newName = (prompt('Is file ke liye sahi account/seller naam likho:') || '').trim();
+    if (!newName) return;
+  }
+  reassignFileToAccount(oldAccId, fileName, newName);
+  const banner = select.closest('.low-confidence');
+  if (banner) banner.remove();
+}
+
+function showToast(message, isError){
+  let container = document.getElementById('toastContainer');
+  if (!container){
+    container = document.createElement('div');
+    container.id = 'toastContainer';
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+  const el = document.createElement('div');
+  el.className = 'toast' + (isError ? ' toast-error' : '');
+  el.textContent = message;
+  container.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 5000);
 }
 
 async function handleFiles(fileList){
@@ -331,12 +491,13 @@ async function handleFiles(fileList){
   }
   let mergedAny = false;
   const detectedNamesUsed = new Set();
+  const lowConfidenceFiles = []; // [{fileName, accId, candidateNames}]
 
   for (const file of files){
     try{
       setStatus(`Padh raha hoon: ${file.name}`);
       const buf = await file.arrayBuffer();
-      const { skuRows, rowsFound, detectedName } = await extractFromPdf(buf);
+      const { skuRows, rowsFound, detectedName, confidence, candidateNames } = await extractFromPdf(buf);
       if (rowsFound === 0){
         warningsEl.innerHTML += `<div class="warn">"${file.name}" mein koi SKU row nahi mili — format match nahi hua.</div>`;
         continue;
@@ -344,13 +505,21 @@ async function handleFiles(fileList){
       const finalName = forcedName || detectedName || 'Unknown Seller';
       detectedNamesUsed.add(finalName);
       const acc = getOrCreateAccount(finalName);
+      const contrib = { skuCounts: {} };
       for (const { rawSku, qty } of skuRows){
         const { key, display } = normalizeSku(rawSku);
         if (!displayNames[key]) displayNames[key] = display;
         if (acc.skuCounts[key] !== undefined) mergedAny = true;
         acc.skuCounts[key] = (acc.skuCounts[key] || 0) + qty;
+        contrib.skuCounts[key] = (contrib.skuCounts[key] || 0) + qty;
       }
       acc.fileNames.push(file.name);
+      acc.fileContribs = acc.fileContribs || {};
+      acc.fileContribs[file.name] = contrib;
+
+      if (!forcedName && confidence === 'low'){
+        lowConfidenceFiles.push({ fileName: file.name, accId: acc.id, detectedName: finalName, candidateNames });
+      }
     } catch(err){
       console.error(err);
       warningsEl.innerHTML += `<div class="warn">"${file.name}" process nahi ho payi: ${err.message}</div>`;
@@ -363,15 +532,116 @@ async function handleFiles(fileList){
   if (mergedAny){
     mergeNotesEl.innerHTML += `<div class="merge-note">Same SKU ke alag-alag likhe hue naam (jaise trailing dot) sahi se ek saath jode gaye hain.</div>`;
   }
+  if (lowConfidenceFiles.length){
+    warningsEl.innerHTML += lowConfidenceFiles.map(({ fileName, accId, detectedName, candidateNames }, idx) => {
+      const options = [...new Set([detectedName, ...candidateNames, 'Unknown Seller'])];
+      const selectId = `lowConfSelect_${idx}_${Date.now()}`;
+      return `
+        <div class="warn low-confidence">
+          ⚠️ "${escapeHtml(fileName)}" ke liye seller name ka low-confidence detection hua: <b>${escapeHtml(detectedName)}</b>. Sahi account chuno ya naya naam likho:
+          <span class="low-confidence-actions">
+            <select id="${selectId}">
+              ${options.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('')}
+              <option value="__custom__">Custom naam likho...</option>
+            </select>
+            <button class="mini-download" onclick="applyLowConfidenceChoice('${selectId}', '${accId}', '${escapeHtml(fileName).replace(/'/g,"\\'")}')">Apply</button>
+          </span>
+        </div>
+      `;
+    }).join('');
+  }
   renderAll();
+  suggestFuzzyAccountMerges();
   saveSessionToHistory();
+}
+
+const SELLER_NAME_BOILERPLATE = /^(tax invoice|original for recipient|duplicate|triplicate|customer|invoice|order|sku|qty|quantity|size|color|colour|total|amount|hsn|meesho|return address|rto|ship to|ship from|deliver to)/i;
+
+// Matches a label token on a line, then reads the text sitting in the SAME
+// x-column on the next line (not just "whatever comes next", which could be
+// unrelated text from a different column one row off).
+function readSameColumnValue(lines, lineIdx, labelItem, maxDx = 40){
+  if (lineIdx + 1 >= lines.length) return null;
+  let best = null, bestDist = Infinity;
+  for (const it of lines[lineIdx + 1].items){
+    const d = Math.abs(it.x - labelItem.x);
+    if (d < bestDist){ bestDist = d; best = it; }
+  }
+  if (best && bestDist < maxDx) return best;
+  return null;
+}
+
+// Runs several independent seller/account-name detection heuristics against a
+// page's text lines, each pushing weighted candidates. Different label
+// wordings/layouts show up across different courier templates (Meesho itself
+// has changed its label layout more than once, and Flipkart/Amazon/Myntra
+// each use their own), so relying on a single pattern means the whole
+// account-detection step fails silently the moment a PDF doesn't match it.
+function collectSellerCandidates(lines, candidates){
+  for (let i = 0; i < lines.length; i++){
+    // Pattern A (high confidence): "Sold by : <name>" — same-column next line.
+    const soldByItem = lines[i].items.find(it => /sold\s*by/i.test(it.str));
+    if (soldByItem){
+      const val = readSameColumnValue(lines, i, soldByItem);
+      if (val){
+        const candidate = val.str.split(',')[0].trim();
+        if (candidate && candidate.length <= 60 && !SELLER_NAME_BOILERPLATE.test(candidate)){
+          candidates.push({ name: candidate, weight: 3, source: 'sold_by' });
+        }
+      }
+    }
+
+    // Pattern B (medium confidence): "Return to"/"Return Address"/"RTO Address"
+    // label — same-column next line. Some courier templates only print the
+    // seller's name in the return-address block, not a "Sold by" line.
+    const returnToItem = lines[i].items.find(it => /return\s*(to|address)|rto\s*address/i.test(it.str));
+    if (returnToItem){
+      const val = readSameColumnValue(lines, i, returnToItem);
+      if (val){
+        const candidate = val.str.split(',')[0].trim();
+        if (candidate && candidate.length <= 60 && !SELLER_NAME_BOILERPLATE.test(candidate)){
+          candidates.push({ name: candidate, weight: 2, source: 'return_to' });
+        }
+      }
+    }
+
+    // Pattern C (medium confidence): a GSTIN-shaped token (15-char Indian GST
+    // number) usually sits right after the seller's business name — take the
+    // nearest non-boilerplate text on the line(s) just above it.
+    const gstItem = lines[i].items.find(it => /^\d{2}[A-Z]{5}\d{4}[A-Z]\d[Z][A-Z0-9]$/.test(it.str.trim()));
+    if (gstItem){
+      for (let back = 1; back <= 2 && i - back >= 0; back++){
+        const prevLine = lines[i - back];
+        const near = prevLine.items.filter(it => Math.abs(it.x - gstItem.x) < 60 && it.str.trim().length > 2);
+        const text = near.map(it => it.str).join(' ').split(',')[0].trim();
+        if (text && text.length <= 60 && !SELLER_NAME_BOILERPLATE.test(text) && !/^\d+$/.test(text)){
+          candidates.push({ name: text, weight: 2, source: 'gstin_context' });
+          break;
+        }
+      }
+    }
+  }
+
+  // Pattern D (low confidence, last resort): on page 1, the most-repeated
+  // short title-case-ish line near the top that isn't obvious boilerplate.
+  if (!candidates.length){
+    const topLines = lines.slice(0, 12);
+    for (const line of topLines){
+      const text = line.items.map(it => it.str).join(' ').trim();
+      const words = text.split(/\s+/);
+      if (words.length >= 1 && words.length <= 5 && text.length <= 40 &&
+          !SELLER_NAME_BOILERPLATE.test(text) && /[A-Za-z]/.test(text) && !/^\d+$/.test(text)){
+        candidates.push({ name: text, weight: 1, source: 'top_of_page_guess' });
+      }
+    }
+  }
 }
 
 async function extractFromPdf(arrayBuffer){
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   const skuRows = [];
   let rowsFound = 0;
-  const nameCandidates = {}; // name -> occurrence count across pages
+  const nameCandidates = []; // [{name, weight, source}, ...] across all pages
 
   for (let p = 1; p <= pdf.numPages; p++){
     const page = await pdf.getPage(p);
@@ -401,27 +671,7 @@ async function extractFromPdf(arrayBuffer){
       return tokens;
     }).filter(t => t.length > 0);
 
-    // seller/account name detection: on the TAX INVOICE block, the line
-    // "Sold by : <proprietor name>" is followed, in the SAME right-hand
-    // column, by "<Business Name>, <address...>". Matching by column
-    // x-position (not just "the next line") avoids picking up unrelated
-    // text from a different column that happens to sit one row off.
-    for (let i = 0; i < lines.length; i++){
-      const soldByItem = lines[i].items.find(it => /sold\s*by/i.test(it.str));
-      if (soldByItem && i + 1 < lines.length){
-        let best = null, bestDist = Infinity;
-        for (const it of lines[i+1].items){
-          const d = Math.abs(it.x - soldByItem.x);
-          if (d < bestDist){ bestDist = d; best = it; }
-        }
-        if (best && bestDist < 40){
-          const candidate = best.str.split(',')[0].trim();
-          if (candidate && candidate.length <= 60){
-            nameCandidates[candidate] = (nameCandidates[candidate] || 0) + 1;
-          }
-        }
-      }
-    }
+    collectSellerCandidates(lines, nameCandidates);
 
     for (let i = 0; i < tokenLines.length; i++){
       const t = tokenLines[i];
@@ -436,36 +686,94 @@ async function extractFromPdf(arrayBuffer){
     }
   }
 
-  // pick the most frequently seen candidate as this file's account/seller name
-  let detectedName = null;
-  let bestCount = 0;
-  for (const [name, count] of Object.entries(nameCandidates)){
-    if (count > bestCount){ bestCount = count; detectedName = name; }
+  // Aggregate weighted candidates by name, pick the highest-scoring one, and
+  // derive an overall confidence so low-confidence files can be flagged for
+  // manual review instead of silently mis-assigning the account.
+  const scoreByName = {};
+  const sourcesByName = {};
+  for (const { name, weight, source } of nameCandidates){
+    scoreByName[name] = (scoreByName[name] || 0) + weight;
+    (sourcesByName[name] = sourcesByName[name] || new Set()).add(source);
   }
-  return { skuRows, rowsFound, detectedName };
+  const ranked = Object.entries(scoreByName).sort((a,b) => b[1] - a[1]);
+  const detectedName = ranked.length ? ranked[0][0] : null;
+  const topSources = detectedName ? sourcesByName[detectedName] : new Set();
+  let confidence = 'low';
+  if (topSources.has('sold_by')) confidence = 'high';
+  else if (topSources.has('return_to') || topSources.has('gstin_context')) confidence = 'medium';
+  const candidateNames = ranked.slice(0, 4).map(([name]) => name);
+
+  return { skuRows, rowsFound, detectedName, confidence, candidateNames };
 }
 
-const SIZE_WORDS = ['s','m','l','xl','xxl','xxxl','2xl','3xl','free'];
+// Longer (multi-word) phrases must be checked before their shorter substrings,
+// hence the length-descending sort below.
+const KNOWN_COLORS = new Set([
+  'multicolor','multi color','multi-color','multi','printed','floral','solid','striped',
+  'black','white','off white','grey','gray','silver','gold','beige','cream','ivory','khaki',
+  'red','maroon','wine','wine red','rust','coral','peach','pink','hot pink','baby pink','rose',
+  'orange','yellow','mustard','lemon',
+  'green','olive','sea green','bottle green','dark green','light green','parrot green','mint',
+  'blue','navy','navy blue','sky blue','royal blue','light blue','dark blue','teal','turquoise','indigo',
+  'purple','lavender','violet','magenta',
+  'brown','tan','copper','bronze','chocolate'
+]);
+const KNOWN_COLOR_PHRASES = [...KNOWN_COLORS].sort((a,b) => b.length - a.length);
+const SIZE_WORDS = new Set(['s','m','l','xl','xxl','xxxl','2xl','3xl','4xl','5xl','xs','xxs','onesize']);
 
+// A Meesho shipping-label data row is laid out left→right as:
+//   SKU tokens...  Size  Qty  Color  Order No.
+// The previous implementation assumed every field was always present and blindly
+// pop()'d from the right, so a blank Color column (nothing to pop) or a SKU that
+// itself ends in something that looks like a size/qty token would silently shift
+// every subsequent field by one and corrupt the quantity. Instead, each field is
+// now matched from the right against its own expected shape and is only consumed
+// if it actually matches that shape — an unmatched field is simply treated as
+// absent (left for the SKU) rather than guessed away.
 function parseDataLine(tokensIn){
-  const arr = tokensIn.slice();
-  if (arr.length < 3) return null;
-  arr.pop(); // order no.
-  if (!arr.length) return null;
-  arr.pop(); // color
+  let arr = tokensIn.slice();
+  if (arr.length < 2) return null;
+
+  // Order No.: expected to be a long digit run (with an optional _N/-N suffix) —
+  // long enough (5+ digits) that it can never be confused with a 1-3 digit qty.
+  const orderNoRe = /^\d{5,}([_-]\d+)?$/;
+  if (orderNoRe.test(arr[arr.length - 1])){
+    arr.pop();
+  } else if (arr.length >= 2 && orderNoRe.test(arr[arr.length - 2] + arr[arr.length - 1])){
+    // some PDFs split a long order number across two whitespace-joined tokens
+    arr.splice(arr.length - 2, 2);
+  }
   if (!arr.length) return null;
 
+  // Color: try a known two-word phrase first, then a known single word. If the
+  // trailing token(s) don't match any known color, assume that column was blank
+  // for this row and leave the token(s) alone instead of guessing.
+  if (arr.length >= 2){
+    const twoWord = (arr[arr.length - 2] + ' ' + arr[arr.length - 1]).toLowerCase();
+    if (KNOWN_COLOR_PHRASES.includes(twoWord)) arr.splice(arr.length - 2, 2);
+  }
+  if (arr.length >= 1 && KNOWN_COLORS.has(arr[arr.length - 1].toLowerCase())){
+    arr.pop();
+  }
+  if (!arr.length) return null;
+
+  // Qty: exactly one 1-3 digit token. Defaults to 1 if the column was blank —
+  // not every label prints an explicit "1".
   let qty = 1;
   if (/^\d{1,3}$/.test(arr[arr.length - 1])){
     qty = parseInt(arr.pop(), 10);
   }
-  if (arr.length >= 2 &&
-      arr[arr.length-2].toLowerCase() === 'free' &&
-      arr[arr.length-1].toLowerCase() === 'size'){
-    arr.splice(arr.length-2, 2);
-  } else if (arr.length >= 1 && SIZE_WORDS.includes(arr[arr.length-1].toLowerCase())){
-    arr.pop();
+  if (!arr.length) return null;
+
+  // Size: "Free Size" (two tokens) or a single known size word — never strip it
+  // if doing so would leave the SKU completely empty (a lone leftover "M"/"L"
+  // is far more likely to be a genuine size than the entire SKU).
+  if (arr.length >= 2 && arr[arr.length - 2].toLowerCase() === 'free' && arr[arr.length - 1].toLowerCase() === 'size'){
+    if (arr.length > 2) arr.splice(arr.length - 2, 2);
+  } else if (arr.length >= 1 && SIZE_WORDS.has(arr[arr.length - 1].toLowerCase())){
+    if (arr.length > 1) arr.pop();
   }
+
   const sku = arr.join(' ').trim();
   if (!sku) return null;
   return { sku, qty };
@@ -518,12 +826,7 @@ function renameAccount(id, newName){
   const targetKey = accKeyOf(newName);
   const existing = accounts.find(a => a.id !== id && accKeyOf(a.name) === targetKey);
   if (existing){
-    // merge this account into the existing same-named one
-    Object.entries(acc.skuCounts).forEach(([key, qty]) => {
-      existing.skuCounts[key] = (existing.skuCounts[key] || 0) + qty;
-    });
-    existing.fileNames.push(...acc.fileNames);
-    accounts = accounts.filter(a => a.id !== id);
+    mergeAccountInto(acc, existing); // merge this account into the existing same-named one
   } else {
     acc.name = newName;
   }
@@ -665,7 +968,10 @@ async function saveSessionToHistory(){
     index.unshift({ id, timestamp: entry.timestamp, total, accountCount: accounts.length });
     index = index.slice(0, 30);
     await window.storage.set('sku_history_index', JSON.stringify(index), false);
-  } catch(err){ console.error('History save failed', err); }
+  } catch(err){
+    console.error('History save failed', err);
+    showToast('⚠️ Session history save nahi ho payi (storage error). Aapka current data screen par safe hai. / Session history could not be saved (storage error). Your current data on screen is safe.', true);
+  }
 }
 
 async function renderHistoryList(){
